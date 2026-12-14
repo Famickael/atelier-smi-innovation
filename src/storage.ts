@@ -67,6 +67,7 @@ export function sanitize(input: unknown): SystemState | null {
         note: str(d.note),
         owner: str(d.owner),
         status: (STATUSES.includes(str(d.status)) ? d.status : 'a-concevoir') as N['status'],
+        answers: Array.isArray(d.answers) && d.answers.some((a) => typeof a === 'string' && a.trim()) ? (d.answers as unknown[]).slice(0, 4).map((a) => str(a)) : undefined,
         due: isDate(d.due) ? d.due.slice(0, 10) : undefined,
         health: HEALTHS.includes(str(d.health)) ? (d.health as N['health']) : undefined,
         elements: Array.isArray(d.elements)

@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { blockById, HEALTH_LABEL, LEVEL_LABEL, STATUS_LABEL } from '../data/blocks'
+import { blockById, LEVEL_LABEL, STATUS_LABEL } from '../data/blocks'
 import { clauseById, DOMAINS, domainById } from '../data/clauses'
 import { buildPrompt, toolSuggestionsFor, uid } from '../data/logic'
-import type { BrickData, DomainId, Health, Level, Status, SystemState } from '../data/types'
+import { questionsFor } from '../data/questions'
+import type { BrickData, DomainId, Level, Status, SystemState } from '../data/types'
 
 interface Props {
   id: string
@@ -17,14 +18,13 @@ interface Props {
 
 const STATUSES: Status[] = ['a-concevoir', 'en-cours', 'en-place']
 const LEVELS: Level[] = ['exige', 'recommande', 'facultatif']
-const HEALTHS: Health[] = ['ok', 'surveiller', 'defaut']
 
 export default function Fiche({ data, state, update, remove, close, addTool, showPrompt }: Props) {
   const [newEl, setNewEl] = useState('')
   const def = blockById(data.defId)
   const d = domainById(data.domain)
   const suggestions = toolSuggestionsFor(data)
-  const phase = state.phase
+  const qs = questionsFor(data.defId)
 
   const addCustom = () => {
     const title = newEl.trim()
@@ -96,18 +96,8 @@ export default function Fiche({ data, state, update, remove, close, addTool, sho
           </section>
         )}
 
-        {phase !== 'design' && (
         <section className="fiche-section">
-          <h4>{phase === 'build' ? 'Construction' : 'Fonctionnement'}</h4>
-          {phase === 'run' && data.status === 'en-place' && (
-            <div className="segmented" role="radiogroup" aria-label="État de fonctionnement">
-              {HEALTHS.map((h) => (
-                <button key={h} role="radio" aria-checked={(data.health ?? 'ok') === h} className={`seg health-${h}${(data.health ?? 'ok') === h ? ' on' : ''}`} onClick={() => update({ health: h })}>
-                  {HEALTH_LABEL[h]}
-                </button>
-              ))}
-            </div>
-          )}
+          <h4>Où en est-elle ?</h4>
           <div className="segmented" role="radiogroup" aria-label="Avancement">
             {STATUSES.map((s) => (
               <button
@@ -126,27 +116,41 @@ export default function Fiche({ data, state, update, remove, close, addTool, sho
             <input className="input" value={data.owner} placeholder="Nom ou fonction" onChange={(e) => update({ owner: e.target.value })} />
           </label>
           <label className="field">
-            <span>Échéance de mise en place</span>
+            <span>Échéance</span>
             <input className="input" type="date" value={data.due ?? ''} onChange={(e) => update({ due: e.target.value || undefined })} />
           </label>
         </section>
-        )}
 
         <section className="fiche-section">
-          <h4>Description</h4>
+          <h4>Chez nous</h4>
+          {qs.map((q, i) => (
+            <label key={i} className="field">
+              <span>{q}</span>
+              <textarea
+                className="textarea"
+                rows={3}
+                value={data.answers?.[i] ?? ''}
+                onChange={(e) => update({ answers: qs.map((_, j) => (j === i ? e.target.value : data.answers?.[j] ?? '')) })}
+              />
+            </label>
+          ))}
+        </section>
+
+        <section className="fiche-section">
+          <h4>Note libre</h4>
           <textarea
             className="textarea"
-            rows={5}
+            rows={3}
             aria-label="Note"
-            placeholder="Décrivez ce que cette brique recouvre chez vous. Texte libre : l'outil ne l'analyse pas."
+            placeholder="Tout ce qui ne rentre pas dans les questions. L'outil ne l'analyse pas."
             value={data.note}
             onChange={(e) => update({ note: e.target.value })}
           />
         </section>
 
         <section className="fiche-section">
-          <h4>{phase === 'design' ? 'Outils prévus pour cette brique' : 'Outils à créer'}</h4>
-          {data.elements.length === 0 && <p className="hint">Aucun élément. Ajoutez un outil suggéré ou créez le vôtre.</p>}
+          <h4>Outils de la brique</h4>
+          {data.elements.length === 0 && <p className="hint">Aucun outil. Ajoutez un outil suggéré ou créez le vôtre. Cochez ceux qui existent.</p>}
           <ul className="elements">
             {data.elements.map((el) => (
               <li key={el.id}>
@@ -154,8 +158,6 @@ export default function Fiche({ data, state, update, remove, close, addTool, sho
                   <input
                     type="checkbox"
                     checked={el.done}
-                    disabled={phase === 'design'}
-                    title={phase === 'design' ? 'Les outils se cochent en Build, une fois créés' : undefined}
                     onChange={(e) =>
                       update({ elements: data.elements.map((x) => (x.id === el.id ? { ...x, done: e.target.checked } : x)) })
                     }
@@ -217,18 +219,14 @@ export default function Fiche({ data, state, update, remove, close, addTool, sho
           <button className="btn" onClick={() => showPrompt(buildPrompt(state, 'brique', { brickTitle: data.title }))}>
             Prompt pour concevoir cette brique
           </button>
-          {phase === 'design' ? (
-            <button
-              className="btn danger"
-              onClick={() => {
-                if (window.confirm(`Retirer la brique « ${data.title.trim() || 'sans titre'} » du système ?`)) remove()
-              }}
-            >
-              Retirer du système
-            </button>
-          ) : (
-            <p className="hint">Pour retirer une brique, rouvrez le design.</p>
-          )}
+          <button
+            className="btn danger"
+            onClick={() => {
+              if (window.confirm(`Retirer la brique « ${data.title.trim() || 'sans titre'} » de votre système ? Elle retournera dans le catalogue.`)) remove()
+            }}
+          >
+            Retirer du système
+          </button>
         </section>
       </div>
     </aside>

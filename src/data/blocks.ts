@@ -479,9 +479,9 @@ export const LEVEL_LABEL = {
 } as const
 
 export const STATUS_LABEL = {
-  'a-concevoir': 'À construire',
-  'en-cours': 'En construction',
-  'en-place': 'En place',
+  'a-concevoir': 'À faire',
+  'en-cours': 'En cours',
+  'en-place': 'En run',
 } as const
 
 export const HEALTH_LABEL = {

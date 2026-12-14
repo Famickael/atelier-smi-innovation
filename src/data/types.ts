@@ -83,6 +83,8 @@ export interface BrickData extends Record<string, unknown> {
   owner: string
   status: Status
   elements: BrickElement[]
+  /** Réponses aux questions de la brique, dans l'ordre. */
+  answers?: string[]
   /** Échéance de construction (AAAA-MM-JJ). */
   due?: string
   /** État de fonctionnement en phase Run. */

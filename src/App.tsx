@@ -1,25 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { blockById } from './data/blocks'
-import {
-  brickFromDef,
-  buildTemplate,
-  uid,
-  type SuggestionAction,
-  type TemplateKind,
-} from './data/logic'
-import type { BrickData, DomainId, JournalEntry, Phase, Ritual, SystemState } from './data/types'
+import { brickFromDef, buildTemplate, uid, type TemplateKind } from './data/logic'
+import type { BrickData, DomainId, SystemState } from './data/types'
 import { download, loadLocal, sanitize, saveLocal } from './storage'
 import StudioView from './components/StudioView'
 import ComplianceView from './components/ComplianceView'
-import AssistantView from './components/AssistantView'
 import PresentationView from './components/PresentationView'
 import PromptModal from './components/PromptModal'
-import PhaseBar from './components/PhaseBar'
-import GateModal from './components/GateModal'
+import IndicatorBar from './components/IndicatorBar'
+import DiagnosticModal from './components/DiagnosticModal'
+import BrickWizard from './components/BrickWizard'
 
-type View = 'studio' | 'assistant' | 'conformite' | 'presentation'
-
-const today = () => new Date().toISOString().slice(0, 10)
+type View = 'studio' | 'conformite' | 'presentation'
 
 export default function App() {
   const [state, setState] = useState<SystemState>(() => loadLocal() ?? buildTemplate('vide'))
@@ -27,8 +19,8 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [prompt, setPrompt] = useState<string | null>(null)
-  const [gate, setGate] = useState<null | 'build' | 'run'>(null)
-  const [celebrate, setCelebrate] = useState<Phase | null>(null)
+  const [diagnostic, setDiagnostic] = useState(false)
+  const [wizardId, setWizardId] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const closePrompt = useCallback(() => setPrompt(null), [])
@@ -55,18 +47,13 @@ export default function App() {
     const h = setTimeout(() => setToast(null), 2600)
     return () => clearTimeout(h)
   }, [toast])
-  useEffect(() => {
-    if (!celebrate) return
-    const h = setTimeout(() => setCelebrate(null), 2200)
-    return () => clearTimeout(h)
-  }, [celebrate])
-
   const selected = useMemo(
     () => state.nodes.find((n) => n.id === selectedId) ?? null,
     [state.nodes, selectedId],
   )
 
-  const addBrick = useCallback((defId: string) => {
+  /** Ajoute une brique du catalogue. Par défaut, ouvre le questionnaire « chez nous ». */
+  const addBrick = useCallback((defId: string, ask = true) => {
     const def = blockById(defId)
     if (!def) return
     const existing = stateRef.current.nodes.find((n) => n.data.defId === defId)
@@ -80,7 +67,10 @@ export default function App() {
         ? s
         : { ...s, nodes: [...s.nodes, { id, data: brickFromDef(def) }] },
     )
-    setSelectedId(id)
+    if (ask) {
+      setSelectedId(null)
+      setWizardId(id)
+    }
   }, [])
 
   const addCustomBrick = useCallback((domain: DomainId) => {
@@ -95,7 +85,8 @@ export default function App() {
         },
       ],
     }))
-    setSelectedId(id)
+    setSelectedId(null)
+    setWizardId(id)
   }, [])
 
   const updateBrick = useCallback(
@@ -127,60 +118,12 @@ export default function App() {
     }))
   }, [])
 
-  const setRituals = useCallback((rituals: Ritual[]) => setState((s) => ({ ...s, rituals })), [])
-  const setJournal = useCallback((journal: JournalEntry[]) => setState((s) => ({ ...s, journal })), [])
-
-  const runAction = useCallback(
-    (a: SuggestionAction) => {
-      if (a.type === 'add-brick') {
-        addBrick(a.defId)
-        setToast('Brique ajoutée au système')
-      } else if (a.type === 'add-tool') {
-        addTool(a.nodeId, a.toolId)
-        setToast('Outil ajouté à la brique')
-      } else {
-        setSelectedId(a.nodeId)
-        setView('studio')
-      }
-    },
-    [addBrick, addTool],
-  )
-
   const openBrick = useCallback((id: string) => {
     setSelectedId(id)
     setView('studio')
   }, [])
 
-  /** Changement de phase. Avancer passe par une revue ; reculer est libre. */
-  const requestPhase = (target: Phase) => {
-    const order: Phase[] = ['design', 'build', 'run']
-    const cur = order.indexOf(state.phase)
-    const tgt = order.indexOf(target)
-    if (tgt === cur) return
-    if (tgt < cur) {
-      setState((s) => ({ ...s, phase: target }))
-      setToast(target === 'design' ? 'Design rouvert' : 'Retour en Build')
-      return
-    }
-    if (tgt - cur > 1) {
-      setToast('Validez d’abord le design pour passer en Build')
-      setGate('build')
-      return
-    }
-    setGate(target === 'build' ? 'build' : 'run')
-  }
-
-  const confirmGate = () => {
-    if (!gate) return
-    setState((s) =>
-      gate === 'build'
-        ? { ...s, phase: 'build', designValidatedAt: today() }
-        : { ...s, phase: 'run', runStartedAt: today() },
-    )
-    setCelebrate(gate)
-    setGate(null)
-    setView('studio')
-  }
+  const wizardNode = wizardId ? state.nodes.find((n) => n.id === wizardId) ?? null : null
 
   const newFrom = (kind: TemplateKind) => {
     setMenuOpen(false)
@@ -209,7 +152,6 @@ export default function App() {
 
   const TABS: [View, string][] = [
     ['studio', 'Studio'],
-    ['assistant', 'Assistant'],
     ['conformite', 'Conformité ISO 56001'],
     ['presentation', 'Présentation'],
   ]
@@ -293,7 +235,7 @@ export default function App() {
         </div>
       </header>
 
-      <PhaseBar state={state} requestPhase={requestPhase} />
+      <IndicatorBar state={state} openDiagnostic={() => setDiagnostic(true)} />
 
       <main className="main">
         {view === 'studio' && (
@@ -306,37 +248,45 @@ export default function App() {
             updateBrick={updateBrick}
             removeBrick={removeBrick}
             addTool={addTool}
-            setRituals={setRituals}
-            setJournal={setJournal}
             showPrompt={setPrompt}
-            requestPhase={requestPhase}
           />
         )}
-        {view === 'assistant' && <AssistantView state={state} runAction={runAction} showPrompt={setPrompt} />}
         {view === 'conformite' && (
           <ComplianceView
             state={state}
             openBrick={openBrick}
-            addBrick={(id) => {
-              addBrick(id)
-              setToast('Brique ajoutée au système')
-            }}
+            addBrick={addBrick}
           />
         )}
         {view === 'presentation' && <PresentationView state={state} />}
       </main>
 
-      {gate && <GateModal kind={gate} state={state} onCancel={() => setGate(null)} onConfirm={confirmGate} addBrick={addBrick} />}
-      {prompt !== null && <PromptModal text={prompt} onClose={closePrompt} />}
-      {celebrate && (
-        <div className="celebrate" role="status">
-          <div className="celebrate-card">
-            <span className="celebrate-icon" aria-hidden>{celebrate === 'build' ? '🏗️' : '🚀'}</span>
-            <strong>{celebrate === 'build' ? 'Design validé' : 'Système en service'}</strong>
-            <span>{celebrate === 'build' ? 'Place à la construction.' : 'Place au pilotage.'}</span>
-          </div>
-        </div>
+      {diagnostic && (
+        <DiagnosticModal
+          state={state}
+          onClose={() => setDiagnostic(false)}
+          addBrick={(id) => {
+            addBrick(id, false)
+            setToast('Brique ajoutée. Ouvrez-la pour la décrire.')
+          }}
+        />
       )}
+      {wizardNode && (
+        <BrickWizard
+          key={wizardNode.id}
+          data={wizardNode.data}
+          save={(patch) => {
+            updateBrick(wizardNode.id, patch)
+            setWizardId(null)
+            setToast('Brique ajoutée au système')
+          }}
+          cancel={() => {
+            removeBrick(wizardNode.id)
+            setWizardId(null)
+          }}
+        />
+      )}
+      {prompt !== null && <PromptModal text={prompt} onClose={closePrompt} />}
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   )

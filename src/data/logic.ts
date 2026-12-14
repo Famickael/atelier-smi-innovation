@@ -1,6 +1,7 @@
 import { BLOCKS, blockById, STATUS_LABEL, LEVEL_LABEL } from './blocks'
 import { CLAUSES, DOMAINS, LEVELS, domainById } from './clauses'
 import { INDICATORS } from './impacts'
+import { questionsFor } from './questions'
 import type { BlockDef, BrickData, Impact, Ritual, Status, SystemState } from './types'
 
 export const uid = () =>
@@ -315,7 +316,6 @@ export function deploymentProgress(state: SystemState) {
 export function describeSystem(state: SystemState): string {
   const lines: string[] = []
   lines.push(`Système : ${state.name}${state.organisation ? ` (${state.organisation})` : ''}`)
-  lines.push(`Phase : ${PHASE_LABEL[state.phase]}`)
   for (const d of DOMAINS) {
     const nodes = state.nodes.filter((n) => n.data.domain === d.id)
     if (!nodes.length) continue
@@ -325,6 +325,10 @@ export function describeSystem(state: SystemState): string {
         `- ${n.data.title} [${LEVEL_LABEL[n.data.level]}, ${STATUS_LABEL[n.data.status]}]` +
           (n.data.owner ? `, responsable : ${n.data.owner}` : ''),
       )
+      questionsFor(n.data.defId).forEach((q, i) => {
+        const a = n.data.answers?.[i]?.trim()
+        if (a) lines.push(`  ${q} ${a.replace(/\n+/g, ' ')}`)
+      })
       if (n.data.note.trim()) lines.push(`  Note : ${n.data.note.trim().replace(/\n+/g, ' ')}`)
       for (const e of n.data.elements)
         lines.push(`  · ${e.title}${e.done ? ' (fait)' : ' (à créer)'}`)
@@ -463,6 +467,8 @@ export function computeIndicators(state: SystemState) {
 
 // ───────── Revue de design (avant le passage en Build)
 
+export const isDescribed = (d: BrickData) => !!d.note.trim() || !!d.answers?.some((a) => a.trim())
+
 export interface Weakness {
   severity: 'majeure' | 'mineure'
   title: string
@@ -496,9 +502,9 @@ export function designReview(state: SystemState) {
     if (sc.design < 50)
       weaknesses.push({ severity: sc.design < 25 ? 'majeure' : 'mineure', title: `Indicateur « ${ind.title} » faible (${sc.design} %)`, text: ind.plain })
   }
-  const undescribed = state.nodes.filter((n) => !n.data.note.trim()).length
+  const undescribed = state.nodes.filter((n) => !isDescribed(n.data)).length
   if (state.nodes.length && undescribed)
-    weaknesses.push({ severity: 'mineure', title: `${undescribed} brique${undescribed > 1 ? 's' : ''} sans description`, text: 'Une note par brique rend le design compréhensible par la direction.' })
+    weaknesses.push({ severity: 'mineure', title: `${undescribed} brique${undescribed > 1 ? 's' : ''} sans description`, text: 'Répondre aux questions de chaque brique rend le système compréhensible par la direction.' })
 
   const order = { majeure: 0, mineure: 1 }
   weaknesses.sort((a, b) => order[a.severity] - order[b.severity])

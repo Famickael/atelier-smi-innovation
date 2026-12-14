@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { blockById, LEVEL_LABEL, STATUS_LABEL } from '../data/blocks'
 import { CLAUSES, DOMAINS, PRINCIPLES } from '../data/clauses'
 import { INDICATORS } from '../data/impacts'
-import { computeCoverage, computeIndicators, computeSuggestions, coverageStats, PHASE_LABEL } from '../data/logic'
+import { computeCoverage, computeIndicators, computeSuggestions, coverageStats } from '../data/logic'
 import type { SystemState } from '../data/types'
 
 type Audience = 'public' | 'direction'
@@ -219,7 +219,10 @@ function buildSlides(state: SystemState, audience: Audience): Slide[] {
                   <div key={n.id} className="pcard">
                     <h3>{n.data.title.trim() || 'Brique sans titre'}</h3>
                     {def && <p className="psum">{def.summary}</p>}
-                    {n.data.note.trim() && <p className="pnote"><strong>Chez nous.</strong> {n.data.note.trim()}</p>}
+                    {(() => {
+                      const chezNous = [...(n.data.answers ?? []), n.data.note].map((x) => x.trim()).filter(Boolean).join(' ')
+                      return chezNous ? <p className="pnote"><strong>Chez nous.</strong> {chezNous}</p> : null
+                    })()}
                     {n.data.elements.length > 0 && (
                       <ul className="pels">
                         {n.data.elements.slice(0, 5).map((e) => (
@@ -255,9 +258,9 @@ function buildSlides(state: SystemState, audience: Audience): Slide[] {
         <div>
           <div className="stats">
             <div className="stat"><b>{st.pctCartographie} %</b><span>des articles ISO 56001 couverts par une brique</span></div>
-            <div className="stat"><b>{st.enPlace}</b><span>en place</span></div>
-            <div className="stat"><b>{st.enCours}</b><span>en construction</span></div>
-            <div className="stat"><b>{st.aConcevoir}</b><span>à construire</span></div>
+            <div className="stat"><b>{st.enPlace}</b><span>en run</span></div>
+            <div className="stat"><b>{st.enCours}</b><span>en cours</span></div>
+            <div className="stat"><b>{st.aConcevoir}</b><span>à faire</span></div>
             <div className="stat warn"><b>{st.nonCouvert}</b><span>non couverts</span></div>
           </div>
           <div className="dom-bars">
@@ -278,9 +281,9 @@ function buildSlides(state: SystemState, audience: Audience): Slide[] {
             })}
           </div>
           <p className="legend-inline">
-            <i className="dot status-en-place" /> En place <i className="dot status-en-cours" /> En construction <i className="dot status-a-concevoir" /> À construire
+            <i className="dot status-en-place" /> En run <i className="dot status-en-cours" /> En cours <i className="dot status-a-concevoir" /> À faire
           </p>
-          <h3 className="ind-title">Ce que le système doit produire · phase {PHASE_LABEL[state.phase]}</h3>
+          <h3 className="ind-title">Ce que le système produit : réel (couleur) et projection (grisé)</h3>
           <div className="ind-row">
             {computeIndicators(state).scores.map((sc) => {
               const ind = INDICATORS.find((i) => i.id === sc.id)!
@@ -288,7 +291,7 @@ function buildSlides(state: SystemState, audience: Audience): Slide[] {
                 <div key={sc.id} className={`gate-ind ind-${sc.id}`}>
                   <span className="gi-label"><span aria-hidden>{ind.icon}</span> {ind.title}</span>
                   <span className="g-bar"><b style={{ width: `${Math.min(sc.design, 100)}%` }} /><i style={{ width: `${Math.min(sc.real, 100)}%` }} /></span>
-                  <span className="gi-val">{sc.real} % <small>/ {sc.design} % visés</small></span>
+                  <span className="gi-val">{sc.real} % <small>/ {sc.design} %</small></span>
                 </div>
               )
             })}

@@ -498,3 +498,51 @@ input, textarea, select { font: inherit; color: inherit; }
   .brand { flex-basis: 100%; }
   .brand-inputs .name-input, .brand-inputs .org-input { flex-basis: 100%; }
 }
+
+/* ───────── Version sans phases : bandeau d'indicateurs, questionnaire d'ajout */
+.indbar { display: flex; align-items: center; gap: 18px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.indbar .gauge { flex: 1 1 130px; min-width: 120px; }
+.indbar .g-bar { height: 9px; }
+.g-val small { font-weight: 400; color: var(--muted); font-size: 11px; }
+.g-bar b { background: #B9BCC4; opacity: 1; }
+.gauge.conf { --ic: var(--ink); }
+.ind-legend { font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.lg { display: inline-block; width: 18px; height: 7px; border-radius: 999px; }
+.lg.real { background: var(--accent); }
+.lg.proj { background: #B9BCC4; margin-left: 8px; }
+.cat-h, .board-h { font-size: 14px; display: flex; align-items: center; }
+.board-tools { justify-content: flex-start; }
+.cat-empty { padding: 10px 2px; }
+.brick.st-a-concevoir { background: #fff; }
+.brick.st-en-cours { background: #FFFAF5; }
+.brick.st-en-place { background: #F3F9F3; border-color: #BFD9BF; border-top-color: var(--lc); }
+.rail-c { font-size: 10.5px; }
+.modal.wizard { width: min(680px, 100%); padding: 0; gap: 0; overflow: hidden; }
+.wiz-head { padding: 18px 20px 14px; border-bottom: 1px solid var(--line); background: var(--bg); display: flex; flex-direction: column; gap: 6px; }
+.wiz-kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+.wiz-head h3 { font-size: 20px; }
+.wiz-title { font-size: 18px; font-weight: 700; }
+.wiz-sum { color: var(--muted); font-size: 13px; }
+.wiz-meta, .wiz-proj { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.wiz-body { padding: 14px 20px; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+.wiz-q { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.wiz-q legend, .wiz-legend { font-weight: 700; font-size: 13.5px; padding: 0; margin-bottom: 6px; }
+.wiz-legend { margin-bottom: 0; }
+.wiz-status { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.wiz-opt { border: 1.5px solid var(--line); border-radius: 10px; padding: 9px 10px; display: flex; flex-direction: column; gap: 2px; cursor: pointer; position: relative; }
+.wiz-opt input { position: absolute; opacity: 0; }
+.wiz-opt span { font-size: 12px; color: var(--muted); }
+.wiz-opt.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.wiz-opt.on.st-en-cours { border-color: var(--mid); box-shadow: 0 0 0 1px var(--mid); background: #FFFAF5; }
+.wiz-opt.on.st-en-place { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok); background: #F3F9F3; }
+.wiz-opt:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wiz-tools { display: flex; flex-direction: column; gap: 6px; }
+.modal.wizard .modal-actions { padding: 12px 20px; border-top: 1px solid var(--line); }
+@media (max-width: 900px) {
+  .wiz-status { grid-template-columns: 1fr; }
+  .ind-legend { white-space: normal; }
+  .indbar .gauge { flex: 1 1 40%; }
+}
+@media print { .indbar { display: none !important; } }
+.g-val { white-space: nowrap; }
+.indbar .gauge.conf { min-width: 190px; }

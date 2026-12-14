@@ -179,3 +179,19 @@ describe('niveaux, phases et indicateurs', () => {
     expect(sanitize(JSON.parse(JSON.stringify(v2)))).toEqual(v2)
   })
 })
+
+describe('questions des briques', () => {
+  it('chaque brique du catalogue a ses deux questions', async () => {
+    const { QUESTIONS } = await import('../src/data/questions')
+    for (const b of BLOCKS) expect(QUESTIONS[b.id], b.id).toHaveLength(2)
+    expect(Object.keys(QUESTIONS)).toHaveLength(BLOCKS.length)
+  })
+  it('les réponses survivent à l’export et comptent comme description', () => {
+    const s = buildTemplate('essentiel')
+    s.nodes[0].data.answers = ['Réponse', '']
+    expect(sanitize(JSON.parse(JSON.stringify(s)))!.nodes[0].data.answers).toEqual(['Réponse', ''])
+    const before = designReview(buildTemplate('essentiel')).weaknesses.find((w) => w.title.includes('sans description'))!
+    const after = designReview(s).weaknesses.find((w) => w.title.includes('sans description'))!
+    expect(parseInt(after.title)).toBe(parseInt(before.title) - 1)
+  })
+})
