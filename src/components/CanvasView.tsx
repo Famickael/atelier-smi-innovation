@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type DragEvent } from 'react'
+import { useCallback, useMemo, useState, type DragEvent } from 'react'
 import {
   Background,
   Controls,
@@ -47,6 +47,7 @@ export default function CanvasView(p: Props) {
     () => new Set(p.nodes.map((n) => n.data.defId).filter((x): x is string => !!x)),
     [p.nodes],
   )
+  const [paletteOpen, setPaletteOpen] = useState(() => window.innerWidth > 760)
   const selected = p.nodes.find((n) => n.id === p.selectedId) ?? null
 
   const onDragOver = useCallback((e: DragEvent) => {
@@ -68,9 +69,12 @@ export default function CanvasView(p: Props) {
   )
 
   return (
-    <div className="canvas-view">
+    <div className={paletteOpen ? 'canvas-view' : 'canvas-view palette-closed'}>
       <Palette placed={placed} addBrick={(id) => p.addBrick(id)} addCustomBrick={(d) => p.addCustomBrick(d)} />
       <div className="flow-wrap" onDragOver={onDragOver} onDrop={onDrop}>
+        <button className="btn small palette-toggle nokey" aria-expanded={paletteOpen} onClick={() => setPaletteOpen((o) => !o)}>
+          {paletteOpen ? '‹ Masquer la bibliothèque' : 'Bibliothèque ›'}
+        </button>
         <ReactFlow
           nodes={p.nodes}
           edges={p.edges}
@@ -78,11 +82,18 @@ export default function CanvasView(p: Props) {
           onNodesChange={p.onNodesChange}
           onEdgesChange={p.onEdgesChange}
           onConnect={p.onConnect}
-          onNodeClick={(_, n) => p.onSelect(n.id)}
-          onPaneClick={() => p.onSelect(null)}
+          onBeforeDelete={async ({ nodes }) => {
+            const filled = nodes.filter((n) => n.data.note.trim() || n.data.owner.trim() || n.data.elements.length)
+            if (!filled.length) return true
+            return window.confirm(
+              filled.length === 1
+                ? `Supprimer la brique « ${filled[0].data.title} » et son contenu ?`
+                : `Supprimer ${filled.length} briques et leur contenu ?`,
+            )
+          }}
           defaultEdgeOptions={defaultEdgeOptions}
           fitView
-          fitViewOptions={{ padding: 0.15, maxZoom: 1 }}
+          fitViewOptions={{ padding: 0.15, maxZoom: 1, minZoom: 0.5 }}
           minZoom={0.2}
           maxZoom={1.6}
           snapToGrid
@@ -109,7 +120,7 @@ export default function CanvasView(p: Props) {
           <span><i className="dot status-a-concevoir" /> À concevoir</span>
           <span><i className="dot status-en-cours" /> En cours</span>
           <span><i className="dot status-en-place" /> En place</span>
-          <span className="legend-tip">Reliez deux briques en tirant un trait de bord à bord. Suppr efface la sélection.</span>
+          <span className="legend-tip">Reliez deux briques en tirant un trait d'une poignée à l'autre. Suppr ou Retour arrière efface la sélection.</span>
         </div>
       </div>
       {selected && (

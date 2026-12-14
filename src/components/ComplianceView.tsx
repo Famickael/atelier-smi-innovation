@@ -22,8 +22,9 @@ export default function ComplianceView({ state, openBrick, addBrick }: Props) {
         <div className="page-title-row">
           <div>
             <h1>Couverture ISO 56001:2024</h1>
+            <p className="print-only print-ident">{state.name}{state.organisation ? `, ${state.organisation}` : ''} · {new Date().toLocaleDateString('fr-FR')}</p>
             <p className="lead">
-              Chaque article de la norme est relié aux briques posées sur le canvas. Le niveau affiché est celui de la brique la moins avancée.
+              Chaque article de la norme est relié aux briques exigées posées sur le canvas. Quand plusieurs briques portent un article, il prend le niveau de la moins avancée. Les briques recommandées ou facultatives contribuent sans compter. « Information documentée » signale qu'une trace écrite est exigée.
             </p>
           </div>
           <div className="row-actions no-print">
@@ -35,11 +36,11 @@ export default function ComplianceView({ state, openBrick, addBrick }: Props) {
         </div>
 
         <div className="stats">
-          <div className="stat"><b>{st.pctCartographie} %</b><span>des articles cartographiés</span></div>
-          <div className="stat"><b>{st.enPlace}</b><span>en place</span></div>
-          <div className="stat"><b>{st.enCours}</b><span>en cours</span></div>
-          <div className="stat"><b>{st.aConcevoir}</b><span>à concevoir</span></div>
-          <div className="stat warn"><b>{st.nonCouvert}</b><span>non couverts</span></div>
+          <div className="stat"><b>{st.pctCartographie} %</b><span>des articles couverts par une brique</span></div>
+          <div className="stat"><b>{st.enPlace}</b><span>articles en place</span></div>
+          <div className="stat"><b>{st.enCours}</b><span>articles en cours</span></div>
+          <div className="stat"><b>{st.aConcevoir}</b><span>articles à concevoir</span></div>
+          <div className="stat warn"><b>{st.nonCouvert}</b><span>articles non couverts</span></div>
         </div>
         <div className="bar" role="img" aria-label={`${st.enPlace} en place, ${st.enCours} en cours, ${st.aConcevoir} à concevoir, ${st.nonCouvert} non couverts`}>
           <i className="status-en-place" style={{ width: pct(st.enPlace) }} />
@@ -60,11 +61,12 @@ export default function ComplianceView({ state, openBrick, addBrick }: Props) {
                   const candidate = BLOCKS.find((b) => b.clauses.includes(c.id) && b.level === 'exige') ?? BLOCKS.find((b) => b.clauses.includes(c.id))
                   return (
                     <tr key={c.id}>
-                      <td className="cl-id">§{c.id}</td>
+                      <td className="cl-id">{c.id}</td>
                       <td>
                         <strong>{c.title}</strong>
                         <span className="cl-expect">{c.expect}</span>
-                        <details className="cl-points">
+                        <ul className="print-only cl-print-points">{c.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
+                        <details className="cl-points no-print">
                           <summary>{c.points.length} point{c.points.length > 1 ? 's' : ''} de contrôle</summary>
                           <ul>{c.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
                         </details>
@@ -73,9 +75,13 @@ export default function ComplianceView({ state, openBrick, addBrick }: Props) {
                       <td><span className={`pill cov-${cc.coverage}`}>{COVERAGE_LABEL[cc.coverage]}</span></td>
                       <td>
                         {cc.bricks.map((b) => (
-                          <button key={b.nodeId} className="link-btn block" onClick={() => openBrick(b.nodeId)}>{b.title}</button>
+                          <span key={b.nodeId} className="cov-brick">
+                            <i className={`dot status-${b.status}`} title={COVERAGE_LABEL[b.status]} />
+                            <button className="link-btn" onClick={() => openBrick(b.nodeId)}>{b.title}</button>
+                            {!b.counts && <em className="contrib">contribue</em>}
+                          </span>
                         ))}
-                        {cc.bricks.length === 0 && candidate && (
+                        {!cc.bricks.some((b) => b.counts) && candidate && !cc.bricks.some((b) => b.title === candidate.title) && (
                           <button className="btn small no-print" onClick={() => addBrick(candidate.id)}>+ {candidate.title}</button>
                         )}
                       </td>

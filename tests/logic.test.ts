@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { BLOCKS } from '../src/data/blocks'
 import { CLAUSES, DOMAINS } from '../src/data/clauses'
 import {
+  DEPLOYMENT_STEPS, deploymentProgress,
   buildGapReport, buildPrompt, buildTemplate, computeCoverage, computeSuggestions, coverageStats,
 } from '../src/data/logic'
 import { sanitize } from '../src/storage'
@@ -41,14 +42,23 @@ describe('couverture', () => {
     for (const n of s.nodes) n.data.status = 'en-place'
     expect(coverageStats(computeCoverage(s)).pctEnPlace).toBe(100)
   })
-  it('un article vaut la brique la moins avancée', () => {
+  it('un article vaut la brique exigée la moins avancée ; les autres contribuent sans compter', () => {
     const s = buildTemplate('complet')
     const veille = BLOCKS.find((b) => b.id === 'veille')!
+    const cov41 = () => computeCoverage(s).find((c) => c.clauseId === '4.1')!
     s.nodes.find((n) => n.data.defId === 'contexte-enjeux')!.data.status = 'en-place'
+    expect(cov41().coverage).toBe('a-concevoir')
     s.nodes.find((n) => n.data.defId === 'espaces-opportunite')!.data.status = 'en-place'
-    expect(computeCoverage(s).find((c) => c.clauseId === '4.1')!.coverage).toBe('en-place')
-    s.nodes.push({ id: 'v', x: 0, y: 0, data: { defId: veille.id, title: veille.title, domain: veille.domain, level: veille.level, note: '', owner: '', status: 'en-cours', elements: [] } })
-    expect(computeCoverage(s).find((c) => c.clauseId === '4.1')!.coverage).toBe('en-cours')
+    expect(cov41().coverage).toBe('en-place')
+    s.nodes.push({ id: 'v', x: 0, y: 0, data: { defId: veille.id, title: veille.title, domain: veille.domain, level: veille.level, note: '', owner: '', status: 'a-concevoir', elements: [] } })
+    expect(cov41().coverage).toBe('en-place')
+    expect(cov41().bricks.find((b) => b.nodeId === 'v')!.counts).toBe(false)
+  })
+  it('une brique recommandée seule ne couvre pas un article', () => {
+    const s = buildTemplate('vide')
+    const veille = BLOCKS.find((b) => b.id === 'veille')!
+    s.nodes.push({ id: 'v', x: 0, y: 0, data: { defId: veille.id, title: veille.title, domain: veille.domain, level: veille.level, note: '', owner: '', status: 'en-place', elements: [] } })
+    expect(coverageStats(computeCoverage(s)).nonCouvert).toBe(CLAUSES.length)
   })
 })
 
@@ -79,6 +89,21 @@ describe('assistant', () => {
   })
 })
 
+describe('parcours de déploiement', () => {
+  it('référence des briques existantes, chaque brique exigée une seule fois', () => {
+    const all = DEPLOYMENT_STEPS.flatMap((s) => s.bricks)
+    expect(new Set(all).size).toBe(all.length)
+    for (const id of all) expect(BLOCKS.some((b) => b.id === id), id).toBe(true)
+    for (const b of BLOCKS.filter((x) => x.level === 'exige')) expect(all.includes(b.id), b.id).toBe(true)
+  })
+  it('tout en place : six étapes terminées', () => {
+    const s = buildTemplate('complet')
+    expect(deploymentProgress(s).some((x) => x.done)).toBe(false)
+    for (const n of s.nodes) n.data.status = 'en-place'
+    expect(deploymentProgress(s).every((x) => x.done)).toBe(true)
+  })
+})
+
 describe('import', () => {
   it('refuse un fichier étranger', () => {
     expect(sanitize(null)).toBeNull()
@@ -87,6 +112,8 @@ describe('import', () => {
   it('normalise un fichier abîmé', () => {
     const s = sanitize({ nodes: [{ id: 'a', data: { title: 'X', status: 'bizarre', domain: 'zzz' } }, { id: 'a' }, 5], edges: [{ source: 'a', target: 'b' }, { source: 'a', target: 'a' }] })!
     expect(s.nodes).toHaveLength(1)
+    expect(sanitize({ nodes: [{ foo: 1 }] })).toBeNull()
+    expect(sanitize({ nodes: [{ id: 'z', data: { level: 'exige' } }] })!.nodes[0].data.level).toBe('recommande')
     expect(s.nodes[0].data.status).toBe('a-concevoir')
     expect(s.nodes[0].data.domain).toBe('contexte')
     expect(s.edges).toHaveLength(0)

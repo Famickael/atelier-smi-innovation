@@ -7,9 +7,14 @@ export default function PromptModal({ text, onClose }: { text: string; onClose: 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
-    ref.current?.focus()
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
+
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null
+    ref.current?.focus()
+    return () => previous?.focus?.()
+  }, [])
 
   const copy = async () => {
     try {
@@ -23,7 +28,7 @@ export default function PromptModal({ text, onClose }: { text: string; onClose: 
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop nokey" onClick={onClose}>
       <div className="modal" role="dialog" aria-modal="true" aria-label="Prompt à copier" onClick={(e) => e.stopPropagation()}>
         <h3>Prompt prêt à coller dans Claude</h3>
         <p className="hint">

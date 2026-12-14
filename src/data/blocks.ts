@@ -15,8 +15,8 @@ export const BLOCKS: BlockDef[] = [
     summary: "Ce qui, autour de nous et chez nous, pousse ou freine l'innovation : marché, technologies, réglementation, organisation interne.",
     why: "Sans lecture partagée du contexte, l'innovation part dans toutes les directions.",
     tools: [
-      t('pestel', 'Analyse du contexte externe', 'Tendances politiques, économiques, sociales, technologiques, environnementales et légales qui comptent pour nous.'),
-      t('swot', 'Forces et faiblesses pour innover', 'Diagnostic interne : atouts, freins, capacités existantes.'),
+      t('pestel', 'Analyse du contexte externe (PESTEL)', 'Tendances politiques, économiques, sociales, technologiques, environnementales et légales qui comptent pour nous.'),
+      t('swot', 'Forces et faiblesses pour innover (SWOT)', 'Diagnostic interne : atouts, freins, capacités existantes, opportunités et menaces.'),
       t('enjeux', 'Liste des enjeux prioritaires', 'Les 5 à 10 enjeux retenus, revus chaque année.'),
     ],
   },
@@ -34,7 +34,7 @@ export const BLOCKS: BlockDef[] = [
     summary: 'Les personnes et organisations concernées par nos innovations, et ce qu’elles en attendent.',
     why: "On innove pour quelqu'un. Savoir pour qui évite de créer des solutions sans demandeur.",
     tools: [
-      t('carto-pi', 'Cartographie des parties intéressées', 'Qui est concerné, avec quel niveau d’influence et d’intérêt.'),
+      t('carto-pi', 'Cartographie des parties intéressées', 'Qui est concerné, placé sur une carte influence / intérêt.'),
       t('attentes', 'Tableau des besoins et attentes', 'Pour chaque partie intéressée, ce qu’elle attend du système.'),
     ],
   },
@@ -49,10 +49,10 @@ export const BLOCKS: BlockDef[] = [
   },
   {
     id: 'perimetre', domain: 'contexte', level: 'exige', title: "Champ d'application du système", clauses: ['4.3.2', '4.4'],
-    summary: 'Ce que le système couvre : quelles entités, quelles activités, quels types d’innovation.',
+    summary: 'Ce que le système couvre : quelles offres, quels processus et activités, quelles entités et fonctions, quels sites.',
     why: 'Un périmètre clair évite les malentendus et rend le système auditable.',
     tools: [
-      t('fiche-perimetre', 'Fiche de périmètre', 'Entités, activités et types d’innovation inclus et exclus.'),
+      t('fiche-perimetre', 'Fiche de périmètre', 'Offres, processus, entités et sites inclus et exclus.'),
       t('carto-systeme', 'Cartographie du système', 'Les composantes du système et leurs interactions. Ce canvas peut en tenir lieu.'),
     ],
   },
@@ -88,7 +88,7 @@ export const BLOCKS: BlockDef[] = [
     ],
   },
   {
-    id: 'vision', domain: 'leadership', level: 'recommande', title: "Vision d'innovation", clauses: ['5.1.1'], standards: ['ISO 56002'],
+    id: 'vision', domain: 'leadership', level: 'recommande', title: "Vision d'innovation", clauses: [], standards: ['ISO 56002'],
     summary: "L'image du futur souhaité, formulée de façon inspirante, vers laquelle l'innovation doit conduire.",
     why: 'Une vision donne envie et aide chacun à situer sa contribution.',
     tools: [
@@ -130,7 +130,8 @@ export const BLOCKS: BlockDef[] = [
     why: "Quand personne n'est responsable, rien n'avance.",
     tools: [
       t('responsable-smi', 'Responsable du système', 'La personne qui veille à la conformité du système et rend compte de ses performances à la direction.'),
-      t('raci', 'Matrice des responsabilités', 'Qui est responsable, qui décide, qui est consulté, qui est informé.'),
+      t('raci', 'Matrice des responsabilités (RACI)', 'Qui est responsable, qui décide, qui est consulté, qui est informé.'),
+      t('droits-decision', 'Droits de décision', 'Qui décide quoi, à quel niveau : lancer, poursuivre, arrêter, financer.'),
       t('fiches-role', 'Fiches de rôle', 'Description courte des rôles clés du système.'),
     ],
   },
@@ -149,7 +150,7 @@ export const BLOCKS: BlockDef[] = [
     summary: 'La façon dont on reconnaît les contributions à l’innovation, y compris les essais non transformés.',
     why: 'Ce qui est reconnu se reproduit.',
     tools: [
-      t('dispositif-reco', 'Dispositif de reconnaissance', 'Formes de reconnaissance et critères.'),
+      t('dispositif-reco', 'Dispositif de reconnaissance', 'Formes de reconnaissance et critères, par exemple des certificats ou badges pour les contributeurs.'),
     ],
   },
 
@@ -185,10 +186,11 @@ export const BLOCKS: BlockDef[] = [
     summary: "L'ensemble des initiatives d'innovation, vu comme un tout et piloté avec des critères définis : équilibre entre court et long terme, entre risque et bénéfice, entre proche et éloigné de l'existant.",
     why: 'Il permet de choisir, d’arrêter et de répartir les moyens selon la stratégie plutôt qu’au cas par cas.',
     tools: [
-      t('criteres-validation', 'Critères de validation des projets', 'Sur quels critères une initiative entre, reste ou sort du portefeuille. La norme exige que ces critères soient définis.'),
-      t('equilibre', 'Matrice d’équilibre du portefeuille', 'Répartition cible par horizon, par axe stratégique et par niveau de risque.'),
+      t('criteres-validation', 'Critères de validation des projets', 'Sur quels critères une initiative entre, reste, est renforcée ou sort du portefeuille. La norme demande que ces critères d’évaluation et de priorisation soient définis.'),
+      t('equilibre', 'Matrice d’équilibre du portefeuille', 'Répartition cible des moyens : par horizon de temps, par degré de nouveauté, par niveau de risque et par espace d’opportunité.'),
+      t('grille-notation', 'Grille de notation pondérée', 'Quelques critères pondérés, par exemple alignement stratégique, valeur attendue, capacité à faire, impact.'),
       t('regles-arbitrage', 'Règles d’arbitrage et d’arrêt', 'Comment on priorise et comment on arrête proprement.'),
-      t('revue-portefeuille', 'Revue de portefeuille', 'Rythme, participants et décisions attendues.'),
+      t('revue-portefeuille', 'Revue de portefeuille', 'Rythme, participants, indicateurs regardés et décisions attendues.'),
     ],
   },
   {
@@ -249,7 +251,7 @@ export const BLOCKS: BlockDef[] = [
     ],
   },
   {
-    id: 'financement', domain: 'support', level: 'exige', title: 'Financement', clauses: ['7.1.4'],
+    id: 'financement', domain: 'support', level: 'exige', title: 'Financement', clauses: ['7.1.1', '7.1.4'],
     summary: "Le budget de l'innovation et la manière de l'attribuer, par étapes, à mesure que l'incertitude baisse.",
     why: 'Financer par paliers limite les pertes et permet de multiplier les essais.',
     tools: [
@@ -281,6 +283,7 @@ export const BLOCKS: BlockDef[] = [
     why: 'Sécurise la valeur créée et clarifie les règles avec les partenaires.',
     tools: [
       t('strategie-pi', 'Orientations de propriété intellectuelle', 'Ce que l’on protège, comment, et pourquoi.'),
+      t('veille-pi', 'Surveillance des droits existants', 'Vérifier que l’on ne porte pas atteinte aux droits de tiers.'),
       t('inventaire-pi', 'Inventaire de la propriété intellectuelle', 'Liste des actifs, de leurs titulaires et date du dernier examen.'),
       t('regles-confidentialite', 'Règles de confidentialité', 'Accords types et réflexes à adopter.'),
     ],
@@ -301,6 +304,7 @@ export const BLOCKS: BlockDef[] = [
     tools: [
       t('referentiel', 'Référentiel de compétences', 'Les compétences clés par rôle.'),
       t('plan-formation', 'Plan de formation', 'Parcours et publics visés.'),
+      t('preuves-competences', 'Preuves de compétences', 'Traces conservées : formations, expériences, évaluations.'),
     ],
   },
   {
@@ -329,6 +333,7 @@ export const BLOCKS: BlockDef[] = [
     why: 'Donne de la visibilité sans transformer l’innovation en bureaucratie.',
     tools: [
       t('criteres-maitrise', 'Critères de maîtrise', 'Ce qui doit être vrai pour dire qu’une activité est sous contrôle.'),
+      t('maitrise-externes', 'Maîtrise des prestataires et des projets collaboratifs', 'Ce que l’on exige et vérifie quand une activité est confiée ou partagée.'),
     ],
   },
   {
@@ -345,7 +350,7 @@ export const BLOCKS: BlockDef[] = [
     summary: 'Le chemin type, souple et itératif, qui mène d’une opportunité à une solution déployée.',
     why: 'Donne un repère commun tout en laissant de la place aux allers-retours.',
     tools: [
-      t('schema-processus', 'Schéma du processus', 'Les étapes, les jalons et les allers-retours possibles.'),
+      t('schema-processus', 'Schéma du processus', 'Les cinq étapes génériques adaptées à l’entreprise, les jalons et les allers-retours possibles.'),
       t('criteres-passage', 'Seuils de décision entre étapes', 'Ce qu’il faut avoir appris pour répéter une étape, passer à la suivante ou interrompre.'),
     ],
   },
@@ -354,7 +359,7 @@ export const BLOCKS: BlockDef[] = [
     summary: 'Repérer les besoins, problèmes et tendances qui méritent que l’on s’y intéresse.',
     why: 'De bonnes innovations partent de bons problèmes.',
     tools: [
-      t('collecte', 'Dispositif de collecte', 'Comment remontent idées et opportunités : terrain, clients, veille.'),
+      t('collecte', 'Dispositif de collecte', 'Comment remontent idées et opportunités : appel à idées, terrain, clients, veille.'),
       t('qualif-opportunite', 'Grille de qualification', 'Critères pour retenir une opportunité.'),
     ],
   },
@@ -401,22 +406,22 @@ export const BLOCKS: BlockDef[] = [
     summary: 'Quelques mesures qui disent si le système fonctionne : moyens engagés, activité, résultats, valeur.',
     why: 'Permet de piloter et de rendre compte avec des faits.',
     tools: [
-      t('tableau-bord', 'Tableau de bord', 'Une page d’indicateurs suivis en direction.'),
+      t('tableau-bord', 'Tableau de bord', 'Une page d’indicateurs suivis en direction : moyens engagés, avancement, réalisations, résultats.'),
       t('fiches-indicateurs', 'Fiches indicateurs', 'Définition, mode de calcul, source, fréquence.'),
     ],
   },
   {
-    id: 'maturite', domain: 'evaluation', level: 'recommande', title: 'Évaluation de maturité', clauses: ['9.1'], standards: ['ISO/TR 56004'],
+    id: 'maturite', domain: 'evaluation', level: 'recommande', title: 'Évaluation de maturité', clauses: [], standards: ['ISO/TR 56004'],
     summary: 'Un diagnostic périodique du niveau de maturité de l’entreprise en management de l’innovation.',
     why: 'Donne une photographie d’ensemble et des priorités de progrès.',
     tools: [
-      t('diag-maturite', 'Diagnostic de maturité', 'Grille, participants, fréquence.'),
+      t('diag-maturite', 'Diagnostic de maturité', 'Grille ou radar de maturité, participants, fréquence, comparaison avant et après.'),
     ],
   },
   {
     id: 'audit', domain: 'evaluation', level: 'exige', title: 'Audit interne', clauses: ['9.2'],
-    summary: 'Une vérification régulière et indépendante que le système est appliqué et efficace.',
-    why: 'Un regard extérieur à l’équipe détecte ce que l’habitude ne voit plus.',
+    summary: 'Une vérification régulière, objective et impartiale, que le système est conforme, appliqué et efficace.',
+    why: 'Un regard impartial détecte ce que l’habitude ne voit plus.',
     tools: [
       t('programme-audit', "Programme d'audit", 'Quoi, quand, par qui.'),
       t('grille-audit', "Grille d'audit", 'Questions par article de la norme. Le suivi de couverture de cet atelier peut servir de base.'),
@@ -447,6 +452,7 @@ export const BLOCKS: BlockDef[] = [
     why: 'Transforme les dysfonctionnements en apprentissages.',
     tools: [
       t('registre-nc', 'Registre des écarts et actions', 'Écart, cause, action, vérification.'),
+      t('analyse-causes', 'Méthode d’analyse des causes', 'Par exemple un diagramme des causes (Ishikawa) ou les cinq pourquoi.'),
     ],
   },
   {

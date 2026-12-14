@@ -6,7 +6,7 @@ export const uid = () =>
   Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4)
 
 export const COL_W = 270
-export const ROW_H = 96
+export const ROW_H = 110
 
 export function brickFromDef(def: BlockDef): BrickData {
   return {
@@ -91,18 +91,25 @@ const RANK: Record<Coverage, number> = {
 export interface ClauseCoverage {
   clauseId: string
   coverage: Coverage
-  bricks: { nodeId: string; title: string; status: Status }[]
+  bricks: { nodeId: string; title: string; status: Status; counts: boolean }[]
 }
 
 export function computeCoverage(state: SystemState): ClauseCoverage[] {
   return CLAUSES.map((c) => {
     const bricks = state.nodes
       .filter((n) => blockById(n.data.defId)?.clauses.includes(c.id))
-      .map((n) => ({ nodeId: n.id, title: n.data.title, status: n.data.status }))
-    // Un article porté par plusieurs briques vaut la moins avancée : on ne
-    // surestime jamais la couverture.
-    const coverage: Coverage = bricks.length
-      ? bricks.reduce<Coverage>(
+      .map((n) => ({
+        nodeId: n.id,
+        title: n.data.title.trim() || 'Brique sans titre',
+        status: n.data.status,
+        counts: n.data.level === 'exige',
+      }))
+    // Seules les briques exigées comptent ; les autres « contribuent ».
+    // Un article porté par plusieurs briques exigées vaut la moins avancée :
+    // on ne surestime jamais la couverture.
+    const counting = bricks.filter((b) => b.counts)
+    const coverage: Coverage = counting.length
+      ? counting.reduce<Coverage>(
           (acc, b) => (RANK[b.status] < RANK[acc] ? b.status : acc),
           'en-place',
         )
@@ -148,7 +155,8 @@ export interface Suggestion {
 
 /** Ordre conseillé pour bâtir le système : du sens vers la preuve. */
 export const FOUNDATION_PATH = [
-  'espaces-opportunite', 'intention', 'engagement-direction', 'politique', 'strategie', 'roles', 'objectifs',
+  'contexte-enjeux', 'espaces-opportunite', 'parties-interessees', 'intention', 'perimetre',
+  'engagement-direction', 'politique', 'strategie', 'roles', 'objectifs',
   'portefeuille', 'financement', 'processus', 'indicateurs', 'revue-direction',
   'amelioration-continue',
 ]
@@ -158,18 +166,22 @@ const COHERENCE_RULES: [string, string, string][] = [
   ['portefeuille', 'strategie', "Un portefeuille sans stratégie d'innovation n'a pas de boussole pour arbitrer."],
   ['strategie', 'espaces-opportunite', "La stratégie doit désigner les espaces d'opportunité à explorer et à exploiter."],
   ['intention', 'espaces-opportunite', "L'intention se formule à partir des espaces d'opportunité."],
-  ['strategie', 'intention', "La stratégie gagne à découler d'une intention d'innovation explicite."],
+  ['strategie', 'intention', "La stratégie doit se fonder sur l'intention d'innovation."],
   ['strategie', 'contexte-enjeux', 'Une stratégie se justifie par une lecture du contexte et des enjeux.'],
   ['objectifs', 'indicateurs', 'Des objectifs sans indicateurs ne peuvent pas être suivis.'],
-  ['indicateurs', 'revue-direction', 'Des indicateurs ne servent que s’ils sont examinés en revue de direction.'],
+  ['indicateurs', 'revue-direction', 'Les résultats des mesures font partie des éléments à examiner en revue de direction.'],
   ['portefeuille', 'initiatives', 'Le portefeuille regroupe des initiatives : il faut un cadre commun pour les décrire.'],
   ['portefeuille', 'financement', 'Arbitrer un portefeuille suppose des règles de financement.'],
-  ['portefeuille', 'gouvernance', 'Qui arbitre le portefeuille ? Une instance de gouvernance le précise.'],
+  ['portefeuille', 'roles', 'La norme demande de désigner qui gère et arbitre le portefeuille.'],
+  ['intention', 'parties-interessees', "L'intention tient compte des besoins et attentes des parties intéressées."],
+  ['strategie', 'politique', 'La politique fournit le cadre dans lequel la stratégie est établie.'],
+  ['objectifs', 'strategie', 'Les objectifs doivent être cohérents avec la politique et la stratégie.'],
+  ['risques-opportunites', 'strategie', 'Les risques et opportunités se déterminent au regard du contexte, des attentes et de la stratégie.'],
   ['initiatives', 'processus', "Les initiatives ont besoin d'un processus d'innovation de référence."],
-  ['processus', 'opportunites', 'Le processus commence par l’identification des opportunités.'],
+  ['processus', 'opportunites', 'Identifier les opportunités est l’un des cinq processus génériques.'],
   ['processus', 'validation', 'Sans validation des concepts, l’incertitude est découverte trop tard.'],
   ['processus', 'deploiement', 'Sans déploiement, il n’y a pas de valeur créée.'],
-  ['opportunites', 'veille', 'La veille est la première source d’opportunités.'],
+  ['opportunites', 'veille', 'La veille est l’une des sources d’éclairages qui nourrissent les opportunités.'],
   ['audit', 'documentation', 'Un audit s’appuie sur des informations documentées.'],
   ['revue-direction', 'amelioration-continue', 'Les décisions de revue alimentent l’amélioration continue.'],
   ['culture', 'engagement-direction', 'La culture change d’abord par l’exemple de la direction.'],
@@ -192,7 +204,7 @@ export function computeSuggestions(state: SystemState): Suggestion[] {
     out.push({
       id: `fond-${def.id}`,
       kind: 'fondation',
-      title: `Prochaine pierre : ${def.title}`,
+      title: `Prochaine brique : ${def.title}`,
       text: `${def.why} C'est la prochaine brique du socle à poser.`,
       action: { type: 'add-brick', defId: def.id },
       actionLabel: 'Ajouter la brique',
@@ -275,6 +287,49 @@ export function toolSuggestionsFor(data: BrickData) {
   return def.tools.filter((tl) => !have.has(tl.id))
 }
 
+// ───────── Parcours de déploiement en six étapes
+
+export const DEPLOYMENT_STEPS: { id: string; title: string; goal: string; bricks: string[]; methods: string[] }[] = [
+  { id: 'cadrer', title: 'Cadrer', goal: "Ancrer la démarche dans la stratégie de l'entreprise et dire pourquoi on innove.",
+    bricks: ['contexte-enjeux', 'espaces-opportunite', 'parties-interessees', 'intention', 'perimetre', 'engagement-direction'],
+    methods: ['Analyse SWOT et PESTEL', "Carte influence / intérêt des parties intéressées", 'Cercle d’or : pourquoi, comment, quoi'] },
+  { id: 'diagnostiquer', title: "Diagnostiquer l'existant", goal: 'Recenser ce qui existe déjà et mesurer les écarts avec la norme.',
+    bricks: ['culture', 'risques-opportunites', 'maturite'],
+    methods: ['Onglet Conformité de cet atelier', 'Radar de maturité', 'Entretiens et ateliers de co-analyse'] },
+  { id: 'concevoir', title: 'Concevoir le système', goal: 'Poser le cadre : règles du jeu, rôles, portefeuille et processus.',
+    bricks: ['politique', 'strategie', 'roles', 'objectifs', 'changements', 'portefeuille', 'structures', 'financement', 'processus', 'initiatives', 'pilotage-operationnel'],
+    methods: ['Matrice des responsabilités (RACI)', 'Cartographie de processus', 'Arbre d’indicateurs'] },
+  { id: 'experimenter', title: 'Expérimenter et déployer', goal: 'Tester le cadre sur quelques initiatives pilotes, former, ajuster.',
+    bricks: ['opportunites', 'concepts', 'validation', 'developpement', 'deploiement', 'competences', 'outils-methodes', 'personnes', 'temps', 'infrastructures', 'propriete-intellectuelle'],
+    methods: ['Initiatives pilotes', 'Design thinking', 'Boucle planifier, faire, vérifier, ajuster', 'Recueil structuré des retours'] },
+  { id: 'evaluer', title: 'Évaluer et améliorer', goal: 'Mesurer, auditer, décider en direction et corriger.',
+    bricks: ['indicateurs', 'audit', 'revue-direction', 'amelioration-continue', 'non-conformites', 'documentation'],
+    methods: ['Tableau de bord', "Fiches d'audit interne", 'Diagramme des causes (Ishikawa)'] },
+  { id: 'valoriser', title: 'Communiquer et valoriser', goal: 'Faire connaître la démarche et reconnaître ceux qui y contribuent.',
+    bricks: ['communication', 'collaboration', 'connaissances', 'reconnaissance'],
+    methods: ['Plan de communication', 'Récits de projets', 'Onglet Présentation de cet atelier'] },
+]
+
+export function deploymentProgress(state: SystemState) {
+  const byDef = new Map<string, SystemState['nodes'][number]>()
+  for (const n of state.nodes) if (n.data.defId && !byDef.has(n.data.defId)) byDef.set(n.data.defId, n)
+  return DEPLOYMENT_STEPS.map((step) => {
+    const items = step.bricks.map((id) => {
+      const def = blockById(id)!
+      const node = byDef.get(id)
+      return { defId: id, title: def.title, level: def.level, nodeId: node?.id, status: node?.data.status }
+    })
+    const required = items.filter((i) => i.level === 'exige')
+    return {
+      ...step,
+      items,
+      posed: items.filter((i) => i.nodeId).length,
+      done: required.length > 0 && required.every((i) => i.status === 'en-place'),
+      started: items.some((i) => i.nodeId),
+    }
+  })
+}
+
 // ───────── Générateur de prompt (à coller dans Claude, sans API)
 
 export function describeSystem(state: SystemState): string {
@@ -347,12 +402,14 @@ export function buildPrompt(
 
 // ───────── Rapport d'écarts (Markdown)
 
+const md = (t: string) => t.replace(/\|/g, '\\|').replace(/\n/g, ' ')
+
 export function buildGapReport(state: SystemState): string {
   const cov = computeCoverage(state)
   const st = coverageStats(cov)
   const lines: string[] = []
   lines.push(`# Analyse de couverture ISO 56001:2024`)
-  lines.push(`\n${state.name}${state.organisation ? `, ${state.organisation}` : ''}`)
+  lines.push(`\n${md(state.name)}${state.organisation ? `, ${state.organisation}` : ''}`)
   lines.push(`\nÉdité le ${new Date().toLocaleDateString('fr-FR')}`)
   lines.push(
     `\n**Synthèse.** ${st.total - st.nonCouvert} articles sur ${st.total} sont cartographiés (${st.pctCartographie} %), dont ${st.enPlace} en place, ${st.enCours} en cours et ${st.aConcevoir} à concevoir. ${st.nonCouvert} ne sont pas couverts.`,
@@ -364,7 +421,7 @@ export function buildGapReport(state: SystemState): string {
     for (const c of CLAUSES.filter((x) => x.domain === d.id)) {
       const cc = cov.find((x) => x.clauseId === c.id)!
       lines.push(
-        `| ${c.id} | ${c.title}${c.documented ? ' (information documentée)' : ''} | ${COVERAGE_LABEL[cc.coverage]} | ${cc.bricks.map((b) => b.title).join(', ') || '-'} |`,
+        `| ${c.id} | ${c.title}${c.documented ? ' (information documentée)' : ''} | ${COVERAGE_LABEL[cc.coverage]} | ${cc.bricks.map((b) => md(b.title)).join(', ') || '-'} |`,
       )
     }
   }

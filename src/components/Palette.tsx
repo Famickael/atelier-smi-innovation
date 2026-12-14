@@ -17,15 +17,16 @@ export default function Palette({ placed, addBrick, addCustomBrick }: Props) {
   const [hidePlaced, setHidePlaced] = useState(false)
 
   const list = useMemo(() => {
-    const needle = q.trim().toLowerCase()
+    const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    const needle = norm(q.trim())
     return BLOCKS.filter(
       (b) =>
         levels.has(b.level) &&
         (!hidePlaced || !placed.has(b.id)) &&
         (!needle ||
-          b.title.toLowerCase().includes(needle) ||
-          b.summary.toLowerCase().includes(needle) ||
-          b.tools.some((tl) => tl.title.toLowerCase().includes(needle))),
+          norm(b.title).includes(needle) ||
+          norm(b.summary).includes(needle) ||
+          b.tools.some((tl) => norm(tl.title).includes(needle))),
     )
   }, [q, levels, hidePlaced, placed])
 
@@ -38,7 +39,7 @@ export default function Palette({ placed, addBrick, addCustomBrick }: Props) {
     })
 
   return (
-    <aside className="palette" aria-label="Bibliothèque de briques">
+    <aside className="palette nokey" aria-label="Bibliothèque de briques">
       <div className="palette-head">
         <h2>Bibliothèque</h2>
         <p className="hint">Glissez une brique sur le canvas, ou cliquez pour l'ajouter.</p>
@@ -68,6 +69,7 @@ export default function Palette({ placed, addBrick, addCustomBrick }: Props) {
         </label>
       </div>
       <div className="palette-list">
+        {list.length === 0 && <p className="hint no-result">Aucune brique ne correspond. Modifiez la recherche ou les filtres, ou créez une brique libre.</p>}
         {DOMAINS.map((d) => {
           const items = list.filter((b) => b.domain === d.id)
           return (

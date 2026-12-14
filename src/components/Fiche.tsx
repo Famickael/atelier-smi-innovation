@@ -32,7 +32,7 @@ export default function Fiche({ data, state, update, remove, close, addTool, sho
   }
 
   return (
-    <aside className="fiche" aria-label="Fiche de la brique" style={{ ['--dc' as string]: d.color }}>
+    <aside className="fiche nokey" aria-label="Fiche de la brique" style={{ ['--dc' as string]: d.color }}>
       <div className="fiche-head">
         <div className="fiche-kicker">
           <span className="fiche-domain">{d.clause}. {d.title}</span>
@@ -42,6 +42,7 @@ export default function Fiche({ data, state, update, remove, close, addTool, sho
           className="fiche-title"
           aria-label="Titre de la brique"
           value={data.title}
+          placeholder="Brique sans titre"
           onChange={(e) => update({ title: e.target.value })}
         />
         <div className="fiche-badges">
@@ -73,7 +74,7 @@ export default function Fiche({ data, state, update, remove, close, addTool, sho
             {def.clauses.length > 0 && (
               <details>
                 <summary>
-                  ISO 56001 : {def.clauses.map((c) => `§${c}`).join(', ')}
+                  ISO 56001, articles {def.clauses.join(', ')}
                   {def.standards?.length ? ` · voir aussi ${def.standards.join(', ')}` : ''}
                 </summary>
                 <ul className="clause-list">
@@ -81,7 +82,7 @@ export default function Fiche({ data, state, update, remove, close, addTool, sho
                     const cl = clauseById(c)
                     return cl ? (
                       <li key={c}>
-                        <strong>§{c} {cl.title}.</strong> {cl.expect}
+                        <strong>{c} {cl.title}.</strong> {cl.expect}
                         {cl.documented && <em> Une information documentée est exigée.</em>}
                         <ul className="points">{cl.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
                       </li>
@@ -127,7 +128,7 @@ export default function Fiche({ data, state, update, remove, close, addTool, sho
         </section>
 
         <section className="fiche-section">
-          <h4>Éléments de la brique</h4>
+          <h4>Outils et éléments de la brique</h4>
           {data.elements.length === 0 && <p className="hint">Aucun élément. Ajoutez un outil suggéré ou créez le vôtre.</p>}
           <ul className="elements">
             {data.elements.map((el) => (
@@ -178,7 +179,7 @@ export default function Fiche({ data, state, update, remove, close, addTool, sho
 
         {suggestions.length > 0 && (
           <section className="fiche-section suggest">
-            <h4>Outils suggérés par l'assistant</h4>
+            <h4>Outils suggérés</h4>
             <ul className="suggest-list">
               {suggestions.map((tl) => (
                 <li key={tl.id}>
@@ -200,7 +201,7 @@ export default function Fiche({ data, state, update, remove, close, addTool, sho
           <button
             className="btn danger"
             onClick={() => {
-              if (window.confirm(`Supprimer la brique « ${data.title} » ?`)) remove()
+              if (window.confirm(`Supprimer la brique « ${data.title.trim() || 'sans titre'} » ?`)) remove()
             }}
           >
             Supprimer la brique

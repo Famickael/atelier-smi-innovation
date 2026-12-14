@@ -17,7 +17,7 @@ function BrickNode({ data, selected }: NodeProps<BrickNodeT>) {
         <span className="brick-domain">{d.title}</span>
         <span className={`dot status-${data.status}`} title={STATUS_LABEL[data.status]} />
       </div>
-      <div className="brick-title">{data.title}</div>
+      <div className="brick-title">{data.title.trim() || 'Brique sans titre'}</div>
       <div className="brick-foot">
         <span className={`badge badge-${data.level}`}>{LEVEL_LABEL[data.level]}</span>
         {data.elements.length > 0 && (

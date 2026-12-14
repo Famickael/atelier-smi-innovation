@@ -29,8 +29,11 @@ export default function PresentationView({ state }: { state: SystemState }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+      if (e.altKey || e.ctrlKey || e.metaKey) return
+      const el = e.target as HTMLElement | null
+      if (el?.closest?.('input, textarea, select, [contenteditable]')) return
+      // Espace doit continuer d'activer le bouton qui a le focus.
+      if (e.key === ' ' && el?.closest?.('button, a, summary')) return
       if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
         e.preventDefault()
         go(1)
@@ -44,6 +47,7 @@ export default function PresentationView({ state }: { state: SystemState }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [go, slides.length])
 
+  const canFullscreen = typeof document !== 'undefined' && !!document.documentElement.requestFullscreen
   const fullscreen = () => {
     const el = stageRef.current
     if (!el) return
@@ -69,7 +73,7 @@ export default function PresentationView({ state }: { state: SystemState }) {
         </span>
         <span className="spacer" />
         <button className="btn" onClick={() => window.print()}>Imprimer / PDF</button>
-        <button className="btn primary" onClick={fullscreen}>Plein écran</button>
+        {canFullscreen && <button className="btn primary" onClick={fullscreen}>Plein écran</button>}
       </div>
 
       <div className="stage" ref={stageRef}>
@@ -97,10 +101,11 @@ export default function PresentationView({ state }: { state: SystemState }) {
 
       {/* Version imprimable : toutes les diapositives à la suite */}
       <div className="print-only">
-        {slides.map((s) => (
+        {slides.map((s, i) => (
           <article key={s.key} className="slide print-slide" style={{ ['--dc' as string]: s.color ?? '#1f2a44' }}>
             <header className="slide-head"><h1>{s.title}</h1></header>
             <div className="slide-body">{s.body}</div>
+            <footer className="slide-foot"><span>{state.organisation || state.name}</span><span>{i + 1} / {slides.length}</span></footer>
           </article>
         ))}
       </div>
@@ -165,7 +170,7 @@ function buildSlides(state: SystemState, audience: Audience): Slide[] {
                 {nodes.map((n) => (
                   <li key={n.id}>
                     {direction && <i className={`dot status-${n.data.status}`} />}
-                    {n.data.title}
+                    {n.data.title.trim() || 'Brique sans titre'}
                   </li>
                 ))}
                 {nodes.length === 0 && <li className="ov-empty">À construire</li>}
@@ -180,10 +185,24 @@ function buildSlides(state: SystemState, audience: Audience): Slide[] {
   for (const d of DOMAINS) {
     const nodes = state.nodes.filter((n) => n.data.domain === d.id)
     if (!nodes.length) continue
-    // 6 briques au plus par diapositive pour rester lisible.
-    for (let i = 0; i < nodes.length; i += 6) {
-      const chunk = nodes.slice(i, i + 6)
-      const part = nodes.length > 6 ? ` (${i / 6 + 1}/${Math.ceil(nodes.length / 6)})` : ''
+    // Découpage par « poids » : une brique avec note ou éléments prend plus de place.
+    const chunks: (typeof nodes)[] = []
+    let cur: typeof nodes = []
+    let load = 0
+    for (const n of nodes) {
+      const w = 1 + (n.data.note.trim() ? 1 : 0) + (n.data.elements.length > 0 ? 0.5 : 0) + (n.data.elements.length > 3 ? 0.5 : 0)
+      if (cur.length && (load + w > 6 || cur.length >= 6)) {
+        chunks.push(cur)
+        cur = []
+        load = 0
+      }
+      cur.push(n)
+      load += w
+    }
+    if (cur.length) chunks.push(cur)
+    for (let i = 0; i < chunks.length; i++) {
+      const chunk = chunks[i]
+      const part = chunks.length > 1 ? ` (${i + 1}/${chunks.length})` : ''
       slides.push({
         key: `dom-${d.id}-${i}`,
         title: `${d.title}${part}`,
@@ -197,14 +216,15 @@ function buildSlides(state: SystemState, audience: Audience): Slide[] {
                 const def = blockById(n.data.defId)
                 return (
                   <div key={n.id} className="pcard">
-                    <h3>{n.data.title}</h3>
-                    {def && <p>{def.summary}</p>}
+                    <h3>{n.data.title.trim() || 'Brique sans titre'}</h3>
+                    {def && <p className="psum">{def.summary}</p>}
                     {n.data.note.trim() && <p className="pnote"><strong>Chez nous.</strong> {n.data.note.trim()}</p>}
                     {n.data.elements.length > 0 && (
                       <ul className="pels">
-                        {n.data.elements.map((e) => (
+                        {n.data.elements.slice(0, 5).map((e) => (
                           <li key={e.id} className={direction && e.done ? 'done' : ''}>{e.title}</li>
                         ))}
+                        {n.data.elements.length > 5 && <li className="more">et {n.data.elements.length - 5} autres</li>}
                       </ul>
                     )}
                     {direction && (
@@ -233,7 +253,7 @@ function buildSlides(state: SystemState, audience: Audience): Slide[] {
       body: (
         <div>
           <div className="stats">
-            <div className="stat"><b>{st.pctCartographie} %</b><span>des articles ISO 56001 cartographiés</span></div>
+            <div className="stat"><b>{st.pctCartographie} %</b><span>des articles ISO 56001 couverts par une brique</span></div>
             <div className="stat"><b>{st.enPlace}</b><span>en place</span></div>
             <div className="stat"><b>{st.enCours}</b><span>en cours</span></div>
             <div className="stat"><b>{st.aConcevoir}</b><span>à concevoir</span></div>

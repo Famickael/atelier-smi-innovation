@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   addEdge,
   useEdgesState,
+  useReactFlow,
   useNodesState,
   type Connection,
   type Edge,
@@ -46,9 +47,10 @@ export default function App() {
     organisation: first.current.organisation,
   })
   const [view, setView] = useState<View>('canvas')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const rf = useReactFlow()
   const [menuOpen, setMenuOpen] = useState(false)
   const [prompt, setPrompt] = useState<string | null>(null)
+  const closePrompt = useCallback(() => setPrompt(null), [])
   const [toast, setToast] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -63,10 +65,41 @@ export default function App() {
     [nodes, edges, meta],
   )
 
+  // Une seule source de vérité pour la sélection : l'état des nœuds React Flow.
+  const selectedNodes = nodes.filter((n) => n.selected)
+  const selectedId = selectedNodes.length === 1 ? selectedNodes[0].id : null
+
+  const stateRef = useRef(state)
+  stateRef.current = state
   useEffect(() => {
     const h = setTimeout(() => saveLocal(state), 400)
     return () => clearTimeout(h)
   }, [state])
+  useEffect(() => {
+    const flush = () => saveLocal(stateRef.current)
+    const onVis = () => document.visibilityState === 'hidden' && flush()
+    window.addEventListener('pagehide', flush)
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      document.removeEventListener('visibilitychange', onVis)
+    }
+  }, [])
+
+  const fitSoon = useCallback(() => {
+    setTimeout(() => void rf.fitView({ padding: 0.15, maxZoom: 1, minZoom: 0.5, duration: 200 }), 60)
+  }, [rf])
+
+  /** Amène une brique au centre de la zone visible. */
+  const focusNode = useCallback(
+    (id: string) => {
+      setTimeout(() => {
+        const n = rf.getNode(id)
+        if (n) void rf.setCenter(n.position.x + 110, n.position.y + 40, { zoom: Math.max(rf.getZoom(), 0.8), duration: 250 })
+      }, 80)
+    },
+    [rf],
+  )
 
   useEffect(() => {
     if (!toast) return
@@ -74,19 +107,14 @@ export default function App() {
     return () => clearTimeout(h)
   }, [toast])
 
-  // La fiche ne reste ouverte que si la brique existe encore.
-  useEffect(() => {
-    if (selectedId && !nodes.some((n) => n.id === selectedId)) setSelectedId(null)
-  }, [nodes, selectedId])
-
   const loadState = useCallback(
     (s: SystemState) => {
       setNodes(toNodes(s))
       setEdges(toEdges(s))
       setMeta({ name: s.name, organisation: s.organisation })
-      setSelectedId(null)
+      fitSoon()
     },
-    [setNodes, setEdges],
+    [setNodes, setEdges, fitSoon],
   )
 
   const freeSpot = useCallback(
@@ -101,7 +129,6 @@ export default function App() {
 
   const select = useCallback(
     (id: string | null) => {
-      setSelectedId(id)
       setNodes((ns) => ns.map((n) => (n.selected !== (n.id === id) ? { ...n, selected: n.id === id } : n)))
     },
     [setNodes],
@@ -112,6 +139,7 @@ export default function App() {
       const existing = nodes.find((n) => n.data.defId === defId)
       if (existing) {
         select(existing.id)
+        focusNode(existing.id)
         return existing.id
       }
       const def = blockById(defId)
@@ -125,10 +153,10 @@ export default function App() {
         selected: true,
       }
       setNodes((ns) => [...ns.map((n) => (n.selected ? { ...n, selected: false } : n)), node])
-      setSelectedId(id)
+      if (!position) focusNode(id)
       return id
     },
-    [nodes, freeSpot, select, setNodes],
+    [nodes, freeSpot, select, setNodes, focusNode],
   )
 
   const addCustomBrick = useCallback(
@@ -150,9 +178,9 @@ export default function App() {
         },
       }
       setNodes((ns) => [...ns.map((n) => (n.selected ? { ...n, selected: false } : n)), node])
-      setSelectedId(id)
+      if (!position) focusNode(id)
     },
-    [freeSpot, setNodes],
+    [freeSpot, setNodes, focusNode],
   )
 
   const updateBrick = useCallback(
@@ -165,7 +193,6 @@ export default function App() {
     (id: string) => {
       setNodes((ns) => ns.filter((n) => n.id !== id))
       setEdges((es) => es.filter((e) => e.source !== id && e.target !== id))
-      setSelectedId((cur) => (cur === id ? null : cur))
     },
     [setNodes, setEdges],
   )
@@ -213,17 +240,19 @@ export default function App() {
       } else {
         select(a.nodeId)
         setView('canvas')
+        focusNode(a.nodeId)
       }
     },
-    [addBrick, addTool, select],
+    [addBrick, addTool, select, focusNode],
   )
 
   const openBrick = useCallback(
     (id: string) => {
       select(id)
       setView('canvas')
+      focusNode(id)
     },
-    [select],
+    [select, focusNode],
   )
 
   const newFrom = (kind: TemplateKind) => {
@@ -241,6 +270,7 @@ export default function App() {
     try {
       const parsed = sanitize(JSON.parse(await file.text()))
       if (!parsed) throw new Error('format')
+      if (nodes.length && !window.confirm('Remplacer le système actuel par le fichier importé ?')) return
       loadState(parsed)
       setToast('Système importé')
     } catch {
@@ -257,7 +287,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="topbar">
+      <header className="topbar nokey">
         <div className="brand">
           <span className="logo" aria-hidden>◈</span>
           <div className="brand-fields">
@@ -289,7 +319,15 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <div className="menu-wrap">
+        <div
+          className="menu-wrap"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && menuOpen) {
+              setMenuOpen(false)
+              ;(e.currentTarget.querySelector('button') as HTMLButtonElement | null)?.focus()
+            }
+          }}
+        >
           <button className="btn" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
             Fichier ▾
           </button>
@@ -357,7 +395,7 @@ export default function App() {
         {view === 'presentation' && <PresentationView state={state} />}
       </main>
 
-      {prompt !== null && <PromptModal text={prompt} onClose={() => setPrompt(null)} />}
+      {prompt !== null && <PromptModal text={prompt} onClose={closePrompt} />}
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   )
