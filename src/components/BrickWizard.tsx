@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { blockById, LEVEL_LABEL, STATUS_LABEL } from '../data/blocks'
 import { INDICATORS } from '../data/impacts'
 import { questionsFor } from '../data/questions'
@@ -26,9 +26,21 @@ export default function BrickWizard({ data, save, cancel }: Props) {
   const [answers, setAnswers] = useState<string[]>(() => qs.map((_, i) => data.answers?.[i] ?? ''))
   const [owner, setOwner] = useState(data.owner)
   const [existing, setExisting] = useState<Set<string>>(new Set())
+  const [due, setDue] = useState(data.due ?? '')
+  const ref = useRef<HTMLFormElement>(null)
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && cancel()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') return cancel()
+      if (e.key !== 'Tab' || !ref.current) return
+      // Le focus reste dans la fenêtre.
+      const f = Array.from(ref.current.querySelectorAll<HTMLElement>('input, textarea, button, select')).filter((el) => !el.hasAttribute('disabled'))
+      const first = f[0]
+      const last = f[f.length - 1]
+      if (!ref.current.contains(document.activeElement)) { e.preventDefault(); first.focus() }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [cancel])
@@ -36,12 +48,13 @@ export default function BrickWizard({ data, save, cancel }: Props) {
   const submit = () => {
     const kept = data.elements.filter((e) => !def?.tools.some((t) => t.id === e.id))
     const tools = (def?.tools ?? []).filter((t) => existing.has(t.id)).map((t) => ({ id: t.id, title: t.title, desc: t.desc, done: true }))
-    save({ title: title.trim() || data.title, status, answers, owner: owner.trim(), elements: [...kept, ...tools] })
+    save({ title: title.trim() || data.title, status, answers, owner: owner.trim(), due: status !== 'en-place' && due ? due : undefined, elements: [...kept, ...tools] })
   }
 
   return (
     <div className="modal-backdrop">
       <form
+        ref={ref}
         className="modal wizard"
         role="dialog"
         aria-modal="true"
@@ -102,6 +115,12 @@ export default function BrickWizard({ data, save, cancel }: Props) {
             <span className="wiz-legend">{qs.length + 2}. Qui en est responsable ?</span>
             <input className="input" value={owner} placeholder="Nom ou fonction" onChange={(e) => setOwner(e.target.value)} />
           </label>
+          {status !== 'en-place' && (
+            <label className="wiz-q">
+              <span className="wiz-legend">Pour quand la visez-vous en run ? (facultatif)</span>
+              <input className="input wiz-date" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+            </label>
+          )}
 
           {def && def.tools.length > 0 && (
             <fieldset className="wiz-q">

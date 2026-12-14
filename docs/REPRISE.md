@@ -1,49 +1,55 @@
 # Mémo de reprise · IM Studio
 
-État au 14/12/2026, version 2.0.0 (refonte de l'Atelier SMI 1.0).
+État au 14/12/2026, version 2.1.
+
+## Historique des partis pris
+
+- 1.0 « Atelier SMI » : canevas libre (React Flow). Rejeté : on ne voyait pas ce qui était ou non dans le système.
+- 2.0 : catalogue latéral, zone centrale à niveaux, phases Design, Build, Run avec revue de passage, onglet Assistant. Rejeté : phases et assistant jugés inutiles, briques manquantes affichées au centre jugées redondantes avec le catalogue.
+- 2.1 (actuelle) : pas de phases, pas d'assistant. Le centre ne contient que les briques ajoutées, le catalogue que celles qui restent. Un questionnaire s'ouvre à chaque ajout. Chaque brique est à faire, en cours ou en run. Indicateurs : projection hachurée, réel en couleur.
 
 ## Ce qui existe
 
-- Application mono-page sans serveur (React 18, TypeScript, Vite). `npm run build` produit `dist/index.html`, fichier unique. React Flow a été retiré.
-- Quatre vues : Studio, Assistant, Conformité ISO 56001, Présentation.
-- Studio : catalogue en onglets verticaux (un par niveau), zone centrale à cinq niveaux servant de zones de dépôt, fiche de brique à droite.
-- Phases Design, Build, Run avec bandeau de jauges (conformité, quatre indicateurs). Avancer passe par une revue (`GateModal`), reculer est libre.
-- Référentiel : 43 articles et sous-articles, 47 briques avec outils types, effort et impact par brique (`impacts.ts`).
-- Persistance : `localStorage` (clé `im-studio:v2`, reprise automatique de `atelier-smi:v1`), export et import JSON, migration des fichiers de la version 1.
+- Application mono-page sans serveur (React 18, TypeScript, Vite). `npm run build` produit `dist/index.html`, fichier unique.
+- Trois vues : Studio, Couverture ISO 56001, Présentation. Bandeau d'indicateurs permanent, fenêtre « Faiblesses du système ».
+- Référentiel : 43 articles, 47 briques avec outils types, deux questions par brique (`questions.ts`), effort et impact par brique (`impacts.ts`).
+- Persistance : `localStorage` (clé `im-studio:v2`), fichier JSON, reprise des fichiers de la version 1. Les champs `phase`, `rituals`, `journal`, `health` restent dans le format mais n'ont plus d'écran.
 
 ## Invariants
 
-- Outil stratégique et macro : on décrit le système, jamais les projets, sprints ou idées. L'outil ne juge pas le contenu saisi.
-- Aucun appel réseau, aucune API d'IA.
-- Dépôt public : le texte de la norme n'est jamais recopié, uniquement des reformulations. Aucun contenu du jeu « L'Année de l'Innovation® » n'est reproduit ; seuls les quatre indicateurs en sont inspirés, avec des valeurs estimées par IM Studio.
-- Une brique du catalogue se range toujours dans son niveau ; seule une brique libre va dans le niveau où elle est déposée.
-- Couverture : seules les briques « exigées » comptent ; un article prend le niveau de sa brique exigée la moins avancée.
-- Conformité du design = articles couverts par une brique retenue. Conformité réelle = articles dont les briques sont en place.
-- Indicateurs : 100 % = toutes les briques exigées. Potentiel = briques retenues ; réalisé = briques en place.
-- Charte reprise de Talent Studio : encre #282A32, bleu #4C79AF, vert #669E66, rouge #CC334D, violet #5C4BB9, ambre #C25700, Arial, vouvoiement.
+- Outil stratégique et macro : on décrit le système, jamais les projets. L'outil ne juge pas le contenu saisi. Aucun appel réseau.
+- Dépôt public : aucun texte de la norme, aucun contenu du jeu « L'Année de l'Innovation® », aucun nom de personne ou d'entreprise.
+- Une brique du catalogue se range toujours dans son niveau ; une brique libre dans le niveau où elle est déposée.
+- Couverture : seules les briques exigées comptent ; un article prend l'état de sa brique exigée la moins avancée ; il n'est « en run » que si toutes les briques exigées qui le portent sont présentes. Ajouter une brique ne fait donc jamais reculer le réel.
+- Le mot « conformité » n'est pas employé pour le pourcentage : c'est une couverture déclarative.
+- Indicateurs : 100 % = toutes les briques exigées. Projection = briques ajoutées ; réel = briques en run.
+- Vocabulaire voulu par l'utilisateur : « en run », « projection », « réel ».
+- Charte reprise de Talent Studio, vouvoiement.
 
 ## Batterie de tests
 
 1. `npx tsc --noEmit`
-2. `npm test` (21 tests Vitest : référentiel, couverture, assistant, parcours, import et migration, niveaux, indicateurs, revue de design, rendez-vous)
+2. `npm test` (24 tests Vitest)
 3. `npm run build`
-4. Vérification navigateur avec Playwright sur `dist/index.html` : ajout par clic, glisser-déposer, brique libre, revue de design, passage en Build puis en Run, rendez-vous, journal, autres vues, persistance, modèle complet, débordement à 1440, 1024 et 390 px.
+4. Parcours Playwright sur `dist/index.html` : ajout par clic et par glisser, questionnaire, annulation, passage en run, fiche, brique libre, faiblesses, autres vues, persistance, modèle complet, clavier (focus piégé, Échap), débordement des diapositives, largeurs 1440, 1024 et 390 px.
+
+## Relecture par trois agents (14/12/2026)
+
+Designer UI/UX, responsable innovation, spécialiste ISO 56001. Appliqué : reformulation d'environ 25 questions, règle du réel qui ne recule plus, « couverture » à la place de « conformité » avec avertissement, exigences absentes classées majeures, dix règles de cohérence ajoutées, intitulés de trois niveaux, présentation par niveaux avec feuille de route, projection hachurée, focus piégé et Échap, retours après action, ajustement de onze valeurs d'impact.
+
+Écarté ou laissé à arbitrer :
+- Renommer « en run », « résilience », « projection » (ce sont les mots de l'utilisateur).
+- Plafonner à « en cours » un article à information documentée sans outil coché.
+- Article 4.4 évalué sur le système entier.
+- Repli du bandeau d'indicateurs sur mobile ; fiche qui recouvre le centre à 1024 px.
+- Calendrier des instances et vue par semestre.
+- Limiter le questionnaire à l'état et au responsable.
 
 ## Mise en ligne
 
-GitHub Pages sert la branche `gh-pages`, qui ne contient que `index.html` (copie de `dist/index.html`). Après un build : copier le fichier sur cette branche et pousser.
+GitHub Pages sert la branche `gh-pages`, qui ne contient que `index.html` (copie de `dist/index.html`).
 
-## Non traité, à arbitrer
+## Non vérifié
 
-- Les valeurs d'effort et d'impact des briques sont une première estimation.
-- La refonte 2.0 n'a pas été relue par des agents indépendants (la 1.0 l'avait été).
-- Pas d'annulation (Ctrl+Z). Pas de réordonnancement manuel des briques dans un niveau.
-- Rôles ARIA `tab` et `radio` sans navigation aux flèches.
-- Glisser-déposer non vérifié sous Firefox ni au doigt sur mobile (le clic fonctionne partout).
+- Glisser-déposer sous Firefox et au doigt ; lecteur d'écran ; impression.
 - Quatre passages de la norme illisibles dans le scan (un alinéa du 8.2, un du 9.1.1, la fin de la note du 4.3.1, quelques lignes du 0.1).
-
-## Pistes
-
-- Aléas à la manière du jeu : simuler un départ, une coupe budgétaire, et voir quelles briques protègent le système.
-- Export PowerPoint. Plusieurs systèmes enregistrés (scénarios).
-- Mode « preuves » : rattacher à chaque article l'emplacement de l'information documentée.

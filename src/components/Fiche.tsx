@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { blockById, LEVEL_LABEL, STATUS_LABEL } from '../data/blocks'
-import { clauseById, DOMAINS, domainById } from '../data/clauses'
+import { clauseById, DOMAINS, LEVELS as SYSTEM_LEVELS, levelOfDomain } from '../data/clauses'
 import { buildPrompt, toolSuggestionsFor, uid } from '../data/logic'
 import { questionsFor } from '../data/questions'
 import type { BrickData, DomainId, Level, Status, SystemState } from '../data/types'
@@ -22,9 +22,16 @@ const LEVELS: Level[] = ['exige', 'recommande', 'facultatif']
 export default function Fiche({ data, state, update, remove, close, addTool, showPrompt }: Props) {
   const [newEl, setNewEl] = useState('')
   const def = blockById(data.defId)
-  const d = domainById(data.domain)
   const suggestions = toolSuggestionsFor(data)
   const qs = questionsFor(data.defId)
+  const lvl = levelOfDomain(data.domain)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('.modal-backdrop')) close()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [close])
 
   const addCustom = () => {
     const title = newEl.trim()
@@ -34,10 +41,10 @@ export default function Fiche({ data, state, update, remove, close, addTool, sho
   }
 
   return (
-    <aside className="fiche nokey" aria-label="Fiche de la brique" style={{ ['--dc' as string]: d.color }}>
+    <aside className="fiche nokey" role="complementary" aria-label="Fiche de la brique" style={{ ['--dc' as string]: lvl.color }}>
       <div className="fiche-head">
         <div className="fiche-kicker">
-          <span className="fiche-domain">{d.clause}. {d.title}</span>
+          <span className="fiche-domain">Niveau {SYSTEM_LEVELS.indexOf(lvl) + 1} · {lvl.title}</span>
           <button className="icon-btn" aria-label="Fermer la fiche" onClick={close}>✕</button>
         </div>
         <input

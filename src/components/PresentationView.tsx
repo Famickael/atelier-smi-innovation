@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { blockById, LEVEL_LABEL, STATUS_LABEL } from '../data/blocks'
-import { CLAUSES, DOMAINS, PRINCIPLES } from '../data/clauses'
+import { CLAUSES, LEVELS, PRINCIPLES } from '../data/clauses'
+import { questionsFor } from '../data/questions'
 import { INDICATORS } from '../data/impacts'
 import { computeCoverage, computeIndicators, computeSuggestions, coverageStats } from '../data/logic'
 import type { SystemState } from '../data/types'
@@ -84,7 +85,7 @@ export default function PresentationView({ state }: { state: SystemState }) {
           </header>
           <div className="slide-body">{slide.body}</div>
           <footer className="slide-foot">
-            <span>{state.organisation || state.name}</span>
+            <span>{state.organisation || 'IM Studio'}</span>
             <span>{current + 1} / {slides.length}</span>
           </footer>
         </article>
@@ -106,7 +107,7 @@ export default function PresentationView({ state }: { state: SystemState }) {
           <article key={s.key} className="slide print-slide" style={{ ['--dc' as string]: s.color ?? '#282A32' }}>
             <header className="slide-head"><h1>{s.title}</h1></header>
             <div className="slide-body">{s.body}</div>
-            <footer className="slide-foot"><span>{state.organisation || state.name}</span><span>{i + 1} / {slides.length}</span></footer>
+            <footer className="slide-foot"><span>{state.organisation || 'IM Studio'}</span><span>{i + 1} / {slides.length}</span></footer>
           </article>
         ))}
       </div>
@@ -128,7 +129,7 @@ function buildSlides(state: SystemState, audience: Audience): Slide[] {
         <p className="hero-lead">
           Comment nous organisons l'innovation pour qu'elle crée de la valeur, de façon répétable et pilotée.
         </p>
-        <p className="hero-meta">{total} brique{total > 1 ? 's' : ''} · {DOMAINS.filter((d) => state.nodes.some((n) => n.data.domain === d.id)).length} domaines</p>
+        <p className="hero-meta">{total} brique{total > 1 ? 's' : ''} · {LEVELS.length} niveaux</p>
       </div>
     ),
   })
@@ -161,8 +162,8 @@ function buildSlides(state: SystemState, audience: Audience): Slide[] {
     title: 'Le système en un coup d’œil',
     body: (
       <div className="overview">
-        {DOMAINS.map((d) => {
-          const nodes = state.nodes.filter((n) => n.data.domain === d.id)
+        {LEVELS.map((d) => {
+          const nodes = state.nodes.filter((n) => d.domains.includes(n.data.domain))
           return (
             <div key={d.id} className="ov-col" style={{ ['--dc' as string]: d.color }}>
               <h3>{d.title}</h3>
@@ -183,15 +184,15 @@ function buildSlides(state: SystemState, audience: Audience): Slide[] {
     ),
   })
 
-  for (const d of DOMAINS) {
-    const nodes = state.nodes.filter((n) => n.data.domain === d.id)
+  for (const d of LEVELS) {
+    const nodes = state.nodes.filter((n) => d.domains.includes(n.data.domain))
     if (!nodes.length) continue
     // Découpage par « poids » : une brique avec note ou éléments prend plus de place.
     const chunks: (typeof nodes)[] = []
     let cur: typeof nodes = []
     let load = 0
     for (const n of nodes) {
-      const w = 1 + (n.data.note.trim() ? 1 : 0) + (n.data.elements.length > 0 ? 0.5 : 0) + (n.data.elements.length > 3 ? 0.5 : 0)
+      const w = 1 + (n.data.note.trim() || n.data.answers?.some((a) => a.trim()) ? 1.5 : 0) + (n.data.elements.length > 0 ? 0.5 : 0) + (n.data.elements.length > 3 ? 0.5 : 0)
       if (cur.length && (load + w > 6 || cur.length >= 6)) {
         chunks.push(cur)
         cur = []
@@ -211,7 +212,6 @@ function buildSlides(state: SystemState, audience: Audience): Slide[] {
         body: (
           <div>
             <p className="dom-q">{d.question}</p>
-            <p className="dom-plain">{d.plain}</p>
             <div className="cards">
               {chunk.map((n) => {
                 const def = blockById(n.data.defId)
@@ -220,9 +220,15 @@ function buildSlides(state: SystemState, audience: Audience): Slide[] {
                     <h3>{n.data.title.trim() || 'Brique sans titre'}</h3>
                     {def && <p className="psum">{def.summary}</p>}
                     {(() => {
-                      const chezNous = [...(n.data.answers ?? []), n.data.note].map((x) => x.trim()).filter(Boolean).join(' ')
-                      return chezNous ? <p className="pnote"><strong>Chez nous.</strong> {chezNous}</p> : null
+                      const lines = [...questionsFor(n.data.defId).map((_, i) => n.data.answers?.[i] ?? ''), n.data.note].map((x) => x.trim()).filter(Boolean)
+                      return lines.length ? (
+                        <div className="pnote">
+                          <strong>Chez nous</strong>
+                          {lines.map((l, i) => <span key={i}>{l}</span>)}
+                        </div>
+                      ) : null
                     })()}
+                    {!direction && <div className="pmeta"><span className={`pill cov-${n.data.status}`}>{STATUS_LABEL[n.data.status]}</span></div>}
                     {n.data.elements.length > 0 && (
                       <ul className="pels">
                         {n.data.elements.slice(0, 5).map((e) => (
@@ -257,15 +263,15 @@ function buildSlides(state: SystemState, audience: Audience): Slide[] {
       body: (
         <div>
           <div className="stats">
-            <div className="stat"><b>{st.pctCartographie} %</b><span>des articles ISO 56001 couverts par une brique</span></div>
+            <div className="stat"><b>{st.total - st.nonCouvert} sur {st.total}</b><span>articles ISO 56001 portés par une brique</span></div>
             <div className="stat"><b>{st.enPlace}</b><span>en run</span></div>
             <div className="stat"><b>{st.enCours}</b><span>en cours</span></div>
             <div className="stat"><b>{st.aConcevoir}</b><span>à faire</span></div>
-            <div className="stat warn"><b>{st.nonCouvert}</b><span>non couverts</span></div>
+            <div className="stat"><b>{st.nonCouvert}</b><span>restent à couvrir</span></div>
           </div>
           <div className="dom-bars">
-            {DOMAINS.map((d) => {
-              const ids = CLAUSES.filter((c) => c.domain === d.id).map((c) => c.id)
+            {LEVELS.map((d) => {
+              const ids = CLAUSES.filter((c) => d.domains.includes(c.domain)).map((c) => c.id)
               const cs = cov.filter((c) => ids.includes(c.clauseId))
               const w = (k: string) => `${(cs.filter((c) => c.coverage === k).length / cs.length) * 100}%`
               return (
@@ -281,7 +287,7 @@ function buildSlides(state: SystemState, audience: Audience): Slide[] {
             })}
           </div>
           <p className="legend-inline">
-            <i className="dot status-en-place" /> En run <i className="dot status-en-cours" /> En cours <i className="dot status-a-concevoir" /> À faire
+            <i className="dot status-en-place" /> En run <i className="dot status-en-cours" /> En cours <i className="dot status-a-concevoir" /> À faire <i className="dot status-reste" /> Reste à couvrir
           </p>
           <h3 className="ind-title">Ce que le système produit : réel (couleur) et projection (grisé)</h3>
           <div className="ind-row">
@@ -300,11 +306,35 @@ function buildSlides(state: SystemState, audience: Audience): Slide[] {
       ),
     })
 
+    const todo = state.nodes
+      .filter((n) => n.data.status !== 'en-place')
+      .sort((a, b) => (a.data.due ?? '9999').localeCompare(b.data.due ?? '9999') || (a.data.status === 'en-cours' ? -1 : 1))
+    for (let i = 0; i < todo.length; i += 10)
+      slides.push({
+        key: `route-${i}`,
+        title: `Feuille de route${todo.length > 10 ? ` (${i / 10 + 1}/${Math.ceil(todo.length / 10)})` : ''}`,
+        body: (
+          <table className="table route">
+            <thead><tr><th>Brique</th><th>État</th><th>Responsable</th><th>Échéance</th></tr></thead>
+            <tbody>
+              {todo.slice(i, i + 10).map((n) => (
+                <tr key={n.id}>
+                  <td><strong>{n.data.title.trim() || 'Brique sans titre'}</strong></td>
+                  <td><span className={`pill cov-${n.data.status}`}>{STATUS_LABEL[n.data.status]}</span></td>
+                  <td>{n.data.owner.trim() || 'À désigner'}</td>
+                  <td>{n.data.due ? n.data.due.split('-').reverse().join('/') : 'À fixer'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ),
+      })
+
     const next = computeSuggestions(state).filter((s) => s.kind !== 'finition' && s.kind !== 'outil').slice(0, 5)
     if (next.length)
       slides.push({
         key: 'suite',
-        title: 'Prochaines étapes',
+        title: 'Ce que la norme attend encore',
         body: (
           <ol className="next-steps">
             {next.map((s) => (

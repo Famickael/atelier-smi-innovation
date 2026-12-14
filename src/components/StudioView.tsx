@@ -20,6 +20,7 @@ interface Props {
   removeBrick: (id: string) => void
   addTool: (nodeId: string, toolId: string) => void
   showPrompt: (text: string) => void
+  notify: (text: string) => void
 }
 
 function ImpactChips({ def }: { def: BlockDef }) {
@@ -40,6 +41,10 @@ export default function StudioView(p: Props) {
   const [query, setQuery] = useState('')
   const [over, setOver] = useState<LevelId | null>(null)
   const [catOpen, setCatOpen] = useState(false)
+  /** Brique en cours de glissement : sert à ne surligner que son niveau. */
+  const [dragging, setDragging] = useState<string | null>(null)
+  const targetLevel = (payload: string | null) => (payload && payload !== 'libre' ? levelOfDomain(blockById(payload)!.domain).id : null)
+  const undescribed = state.nodes.filter((n) => !isDescribed(n.data)).length
 
   const present = useMemo(() => new Set(state.nodes.map((n) => n.data.defId).filter(Boolean) as string[]), [state.nodes])
   const remaining = BLOCKS.filter((b) => !present.has(b.id))
@@ -53,8 +58,14 @@ export default function StudioView(p: Props) {
     setOver(null)
     const payload = e.dataTransfer.getData(MIME)
     if (!payload) return
+    setDragging(null)
+    setCatOpen(false)
     if (payload === 'libre') p.addCustomBrick(level.domains[0])
-    else p.addBrick(payload)
+    else {
+      const own = LEVELS.find((l) => l.id === targetLevel(payload))!
+      if (own.id !== level.id) p.notify(`Brique rangée dans son niveau : ${own.title}`)
+      p.addBrick(payload)
+    }
   }
 
   const brickCard = (n: { id: string; data: BrickData }) => {
@@ -130,10 +141,12 @@ export default function StudioView(p: Props) {
                   draggable
                   onDragStart={(e) => {
                     e.dataTransfer.setData(MIME, b.id)
+                    setDragging(b.id)
                     e.dataTransfer.setData('text/plain', b.title)
                     e.dataTransfer.effectAllowed = 'copy'
                   }}
-                  onClick={() => p.addBrick(b.id)}
+                  onDragEnd={() => { setDragging(null); setOver(null) }}
+                  onClick={() => { setCatOpen(false); p.addBrick(b.id) }}
                   title={b.summary}
                 >
                   <span className="cat-title">{b.title}</span>
@@ -151,8 +164,10 @@ export default function StudioView(p: Props) {
             draggable
             onDragStart={(e) => {
               e.dataTransfer.setData(MIME, 'libre')
+              setDragging('libre')
               e.dataTransfer.effectAllowed = 'copy'
             }}
+            onDragEnd={() => { setDragging(null); setOver(null) }}
             onClick={() => p.addCustomBrick(tab === 'tout' ? 'contexte' : LEVELS.find((l) => l.id === tab)!.domains[0])}
           >
             <span className="cat-title">+ Brique libre</span>
@@ -164,7 +179,7 @@ export default function StudioView(p: Props) {
       <div className="center">
         <div className="board">
           <div className="board-tools">
-            <h2 className="board-h">Votre système <span className="count">{state.nodes.length} brique{state.nodes.length > 1 ? 's' : ''}</span></h2>
+            <h2 className="board-h">Votre système <span className="count">{state.nodes.length} brique{state.nodes.length > 1 ? 's' : ''}</span>{undescribed > 0 && <span className="count warn">{undescribed} à décrire</span>}</h2>
             {state.nodes.length === 0 && <p className="hint">Il est vide pour l'instant. Piochez une première brique dans le catalogue, ou partez d'un modèle (menu Fichier).</p>}
           </div>
           {LEVELS.map((l, idx) => {
@@ -177,7 +192,7 @@ export default function StudioView(p: Props) {
             return (
               <section
                 key={l.id}
-                className={`level${over === l.id ? ' over' : ''}`}
+                className={`level${(dragging && dragging !== 'libre' ? targetLevel(dragging) === l.id : over === l.id) ? ' over' : ''}`}
                 style={{ ['--lc' as string]: l.color }}
                 aria-label={`Niveau ${l.title}`}
                 onDragOver={(e) => {
@@ -230,8 +245,14 @@ export default function StudioView(p: Props) {
           id={selected.id}
           data={selected.data}
           state={state}
-          update={(patch) => p.updateBrick(selected.id, patch)}
-          remove={() => p.removeBrick(selected.id)}
+          update={(patch) => {
+            if (patch.status === 'en-place' && selected.data.status !== 'en-place') p.notify('Brique en run : ses indicateurs passent en réel')
+            p.updateBrick(selected.id, patch)
+          }}
+          remove={() => {
+            p.removeBrick(selected.id)
+            p.notify('Brique retirée, de retour dans le catalogue')
+          }}
           close={() => p.select(null)}
           addTool={(toolId) => p.addTool(selected.id, toolId)}
           showPrompt={p.showPrompt}

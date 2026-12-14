@@ -546,3 +546,27 @@ input, textarea, select { font: inherit; color: inherit; }
 @media print { .indbar { display: none !important; } }
 .g-val { white-space: nowrap; }
 .indbar .gauge.conf { min-width: 190px; }
+
+/* ───────── Suites de la relecture */
+.g-bar b { background: repeating-linear-gradient(135deg, #9A9EA8 0 3px, #D5D7DC 3px 6px); min-width: 4px; }
+.g-bar b[style*="width: 0%"] { min-width: 0; }
+.lg.real { background: var(--ink); }
+.lg.proj { background: repeating-linear-gradient(135deg, #9A9EA8 0 3px, #D5D7DC 3px 6px); margin-left: 0; }
+.ind-legend { flex-direction: column; align-items: flex-start; gap: 2px; }
+.ind-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chip { color: var(--ink); background: color-mix(in srgb, var(--ic) 16%, #fff); font-size: 11px; }
+.overview { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.ov-col li { font-size: .78em; }
+.pnote { display: flex; flex-direction: column; gap: 3px; -webkit-line-clamp: unset; line-clamp: unset; max-height: 11em; }
+.pnote strong { font-size: .8em; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.dot.status-reste, i.status-reste { background: #FBE6EA; border: 1px solid #E9B9C2; }
+.table.route td, .table.route th { padding: .55em .7em; font-size: 1em; }
+.wiz-date { width: auto; align-self: flex-start; }
+.board-h .count.warn { background: #FBEBDD; color: #9A4500; }
+@media (max-width: 1100px) { .overview { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .slide { min-height: 0; }
+  .stage { align-items: flex-start; overflow: auto; }
+  .hero { height: auto; padding: 24px 0; }
+}

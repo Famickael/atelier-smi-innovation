@@ -6,16 +6,15 @@ Outil personnel, de niveau stratégique : on y décrit les briques du système (
 
 ## Ce que fait l'outil
 
-- **Studio** : un catalogue de 47 briques rangé en onglets sur le côté, et une zone centrale à cinq niveaux (cap stratégique, planification, ressources et soutien, réalisation, pilotage et progrès). On pioche une brique, on la dépose : elle se range dans son niveau. Les briques exigées par la norme et non retenues apparaissent en pointillé.
-- **Trois phases**, affichées en haut :
-  - *Design* : choisir et décrire les briques. La validation ouvre une revue : pourcentage de conformité à l'ISO 56001, faiblesses majeures et mineures, impact attendu sur quatre indicateurs (idées, vitesse, valeur, résilience).
-  - *Build* : pour chaque brique, outils à créer, responsable, échéance, avancement.
-  - *Run* : état de fonctionnement des briques, rendez-vous récurrents du système, journal d'amélioration.
-- **Assistant** : suggestions de briques et d'outils calculées par une base de règles embarquée. Aucun appel à une API. Des boutons préparent un prompt à coller dans Claude.
-- **Conformité ISO 56001** : couverture des 43 articles et sous-articles 4 à 10, export Markdown, impression.
-- **Présentation** : diaporama du SMI construit, en version direction ou grand public.
+- **Studio** : à gauche, le catalogue des briques qui restent à ajouter, rangé en onglets par niveau. Au centre, votre système : cinq niveaux (cap stratégique, choix et organisation, moyens, de l'idée au déploiement, pilotage et progrès) qui ne contiennent que les briques ajoutées.
+- **Questionnaire à l'ajout** : chaque brique piochée ou déposée ouvre quelques questions pour décrire comment elle existe dans l'entreprise (état, deux questions propres à la brique, responsable, échéance, outils déjà en place).
+- **Trois états par brique** : à faire, en cours, en run.
+- **Indicateurs** (idées, vitesse, valeur, résilience, couverture ISO 56001) : la projection apparaît en hachuré dès l'ajout d'une brique ; le réel passe en couleur quand la brique est en run.
+- **Faiblesses du système** : niveaux vides, exigences non couvertes, incohérences entre briques.
+- **Couverture ISO 56001** : les 43 articles et sous-articles 4 à 10, export Markdown, impression. C'est un auto-positionnement, pas une déclaration de conformité.
+- **Présentation** : diaporama du système par niveau, feuille de route, version direction ou grand public.
 
-Les données restent dans le navigateur (stockage local) et s'exportent en JSON.
+Aucun appel à une API ni à une IA. Les données restent dans le navigateur (stockage local) et s'enregistrent dans un fichier.
 
 ## Développement
 
@@ -31,7 +30,8 @@ Pile : React 18, TypeScript, Vite.
 - `src/data/clauses.ts` : structure de la norme, niveaux du système, attendus et points de contrôle reformulés.
 - `src/data/blocks.ts` : catalogue des briques et de leurs outils types.
 - `src/data/impacts.ts` : effort et contribution de chaque brique aux quatre indicateurs.
-- `src/data/logic.ts` : modèles, couverture, indicateurs, revue de design, suggestions, prompts.
+- `src/data/questions.ts` : questions posées à l'ajout de chaque brique.
+- `src/data/logic.ts` : modèles, couverture, indicateurs, faiblesses, prompts.
 - `src/components/` : vues.
 
 La branche `gh-pages` contient le fichier construit, servi par GitHub Pages.

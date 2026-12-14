@@ -223,7 +223,7 @@ const RAW: Omit<BlockDef, 'cost' | 'impact'>[] = [
     ],
   },
   {
-    id: 'intrapreneuriat', domain: 'planification', level: 'facultatif', title: 'Intrapreneuriat', clauses: ['5.4', '7.1.2'],
+    id: 'intrapreneuriat', domain: 'support', level: 'facultatif', title: 'Intrapreneuriat', clauses: ['5.4', '7.1.2'],
     summary: 'Un dispositif qui permet à des salariés de porter leur propre projet d’innovation.',
     why: 'Révèle des talents et des idées de terrain, et nourrit la culture.',
     tools: [

@@ -241,9 +241,9 @@ export const domainById = (id: string) => DOMAINS.find((d) => d.id === id)!
 /** Les niveaux du système, du cap stratégique au pilotage. */
 export const LEVELS: { id: LevelId; title: string; question: string; domains: DomainId[]; color: string }[] = [
   { id: 'strategique', title: 'Cap stratégique', question: 'Pourquoi innover, pour qui et vers où ?', domains: ['contexte', 'leadership'], color: '#5C4BB9' },
-  { id: 'tactique', title: 'Planification', question: 'Quels objectifs, quels paris, quelle organisation ?', domains: ['planification'], color: '#4C79AF' },
-  { id: 'ressources', title: 'Ressources et soutien', question: 'Avec quels moyens ?', domains: ['support'], color: '#669E66' },
-  { id: 'operationnel', title: 'Réalisation', question: 'Comment une opportunité devient-elle de la valeur ?', domains: ['operations'], color: '#C25700' },
+  { id: 'tactique', title: 'Choix et organisation', question: 'Quels objectifs, quels paris, quelle organisation ?', domains: ['planification'], color: '#4C79AF' },
+  { id: 'ressources', title: 'Moyens', question: 'Avec quels moyens ?', domains: ['support'], color: '#4F8A4F' },
+  { id: 'operationnel', title: 'De l’idée au déploiement', question: 'Comment une opportunité devient-elle de la valeur ?', domains: ['operations'], color: '#C25700' },
   { id: 'pilotage', title: 'Pilotage et progrès', question: 'Comment savoir que cela fonctionne, et progresser ?', domains: ['evaluation', 'amelioration'], color: '#CC334D' },
 ]
 

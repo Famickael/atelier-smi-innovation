@@ -7,8 +7,8 @@ export default function IndicatorBar({ state, openDiagnostic }: { state: SystemS
   const { scores } = computeIndicators(state)
   return (
     <div className="indbar" aria-label="Indicateurs du système">
-      <div className="gauge conf" title="Articles de l'ISO 56001 couverts par vos briques (grisé), dont ceux dont les briques sont en run (couleur)">
-        <span className="g-label">Conformité ISO 56001</span>
+      <div className="gauge conf" title="Part des articles de l'ISO 56001 portés par vos briques (hachuré), dont ceux dont toutes les briques exigées sont en run (plein). Auto-positionnement : ne vaut pas conformité.">
+        <span className="g-label">Couverture ISO 56001</span>
         <span className="g-val">{st.pctEnPlace} % <small>/ {st.pctCartographie} %</small></span>
         <span className="g-bar"><b style={{ width: `${st.pctCartographie}%` }} /><i style={{ width: `${st.pctEnPlace}%` }} /></span>
       </div>
@@ -22,7 +22,7 @@ export default function IndicatorBar({ state, openDiagnostic }: { state: SystemS
           </div>
         )
       })}
-      <p className="ind-legend"><i className="lg real" /> Réel (briques en run) <i className="lg proj" /> Projection (briques ajoutées)</p>
+      <p className="ind-legend"><span><i className="lg real" /> Réel : briques en run</span><span><i className="lg proj" /> Projection : briques ajoutées</span></p>
       <button className="btn cta" onClick={openDiagnostic}>Faiblesses du système</button>
     </div>
   )

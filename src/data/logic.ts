@@ -95,6 +95,12 @@ export function computeCoverage(state: SystemState): ClauseCoverage[] {
           'en-place',
         )
       : 'non-couvert'
+    // Un article n'est « en run » que si toutes les briques exigées qui le portent
+    // sont dans le système : ajouter une brique ne fait donc jamais reculer le réel.
+    const complete = BLOCKS.every(
+      (b) => b.level !== 'exige' || !b.clauses.includes(c.id) || state.nodes.some((n) => n.data.defId === b.id),
+    )
+    if (coverage === 'en-place' && !complete) return { clauseId: c.id, coverage: 'en-cours' as Coverage, bricks }
     return { clauseId: c.id, coverage, bricks }
   })
 }
@@ -167,8 +173,18 @@ const COHERENCE_RULES: [string, string, string][] = [
   ['revue-direction', 'amelioration-continue', 'Les décisions de revue alimentent l’amélioration continue.'],
   ['culture', 'engagement-direction', 'La culture change d’abord par l’exemple de la direction.'],
   ['collaboration', 'propriete-intellectuelle', 'Collaborer avec l’extérieur demande des règles de propriété intellectuelle.'],
-  ['certification', 'audit', 'La certification exige un audit interne préalable.'],
-  ['certification', 'revue-direction', 'La certification exige une revue de direction préalable.'],
+  ['certification', 'audit', 'Un certificateur attend qu’un audit interne ait eu lieu.'],
+  ['certification', 'revue-direction', 'Un certificateur attend qu’une revue de direction ait eu lieu.'],
+  ['perimetre', 'intention', 'Le champ d’application se définit au regard de l’intention d’innovation.'],
+  ['portefeuille', 'objectifs', 'Le portefeuille se gère au regard des objectifs d’innovation.'],
+  ['revue-direction', 'audit', 'La revue de direction examine les résultats des audits.'],
+  ['revue-direction', 'non-conformites', 'La revue de direction examine les écarts et les actions correctives.'],
+  ['revue-direction', 'objectifs', 'La revue de direction examine l’atteinte des objectifs.'],
+  ['structures', 'strategie', 'Les structures se décident au service de la stratégie.'],
+  ['collaboration', 'strategie', 'Les collaborations se choisissent au service de la stratégie.'],
+  ['financement', 'strategie', 'Les ressources se déterminent au regard de la stratégie.'],
+  ['pilotage-operationnel', 'processus', 'Le pilotage opérationnel porte sur les processus d’innovation.'],
+  ['communication', 'politique', 'Chacun doit connaître la politique d’innovation.'],
   ['structures', 'roles', 'Une structure sans rôles définis reste une coquille.'],
   ['competences', 'outils-methodes', 'Les compétences se développent sur des méthodes partagées.'],
 ]
@@ -487,7 +503,7 @@ export function designReview(state: SystemState) {
     const missing = BLOCKS.filter((b) => b.level === 'exige' && l.domains.includes(b.domain) && !present.has(b.id))
     const total = BLOCKS.filter((b) => b.level === 'exige' && l.domains.includes(b.domain)).length
     if (missing.length === total)
-      weaknesses.push({ severity: 'majeure', title: `Niveau « ${l.title} » vide`, text: `Aucune des ${total} briques exigées de ce niveau n’est retenue. Le système ne tient pas sans lui.` })
+      weaknesses.push({ severity: 'majeure', title: `Niveau « ${l.title} » vide`, text: `Aucune des ${total} briques exigées de ce niveau n’est dans votre système. Il ne tient pas sans lui.` })
   }
   for (const s of computeSuggestions(state)) {
     if (s.kind === 'coherence' && s.action?.type === 'add-brick')
@@ -496,7 +512,7 @@ export function designReview(state: SystemState) {
   const flagged = new Set(weaknesses.map((w) => w.defId))
   const missingReq = BLOCKS.filter((b) => b.level === 'exige' && !present.has(b.id) && !flagged.has(b.id))
   for (const b of missingReq)
-    weaknesses.push({ severity: 'mineure', title: `Brique exigée non retenue : ${b.title}`, text: `Articles non couverts : ${b.clauses.join(', ')}.`, defId: b.id })
+    weaknesses.push({ severity: 'majeure', title: `Exigence non couverte : ${b.title}`, text: `Articles de la norme concernés : ${b.clauses.join(', ')}.`, defId: b.id })
   for (const sc of scores) {
     const ind = INDICATORS.find((i) => i.id === sc.id)!
     if (sc.design < 50)

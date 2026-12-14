@@ -195,3 +195,21 @@ describe('questions des briques', () => {
     expect(parseInt(after.title)).toBe(parseInt(before.title) - 1)
   })
 })
+
+describe('réel et projection', () => {
+  it('ajouter une brique ne fait jamais reculer le réel', () => {
+    const s = emptyState()
+    const add = (id: string, status: 'a-concevoir' | 'en-place') => {
+      const def = BLOCKS.find((b) => b.id === id)!
+      s.nodes.push({ id, data: { defId: id, title: def.title, domain: def.domain, level: def.level, note: '', owner: '', status, elements: [] } })
+    }
+    add('contexte-enjeux', 'en-place')
+    const before = coverageStats(computeCoverage(s)).pctEnPlace
+    add('espaces-opportunite', 'a-concevoir')
+    expect(coverageStats(computeCoverage(s)).pctEnPlace).toBeGreaterThanOrEqual(before)
+    // 4.1 n'est réel que lorsque ses deux briques exigées sont en run.
+    expect(computeCoverage(s).find((c) => c.clauseId === '4.1')!.coverage).not.toBe('en-place')
+    s.nodes[1].data.status = 'en-place'
+    expect(computeCoverage(s).find((c) => c.clauseId === '4.1')!.coverage).toBe('en-place')
+  })
+})

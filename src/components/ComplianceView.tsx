@@ -37,12 +37,12 @@ export default function ComplianceView({ state, openBrick, addBrick }: Props) {
 
         <div className="stats">
           <div className="stat"><b>{st.pctCartographie} %</b><span>des articles couverts par une brique</span></div>
-          <div className="stat"><b>{st.enPlace}</b><span>articles en place</span></div>
+          <div className="stat"><b>{st.enPlace}</b><span>articles en run</span></div>
           <div className="stat"><b>{st.enCours}</b><span>articles en cours</span></div>
-          <div className="stat"><b>{st.aConcevoir}</b><span>articles à concevoir</span></div>
+          <div className="stat"><b>{st.aConcevoir}</b><span>articles à faire</span></div>
           <div className="stat warn"><b>{st.nonCouvert}</b><span>articles non couverts</span></div>
         </div>
-        <div className="bar" role="img" aria-label={`${st.enPlace} en place, ${st.enCours} en cours, ${st.aConcevoir} à concevoir, ${st.nonCouvert} non couverts`}>
+        <div className="bar" role="img" aria-label={`${st.enPlace} en run, ${st.enCours} en cours, ${st.aConcevoir} à faire, ${st.nonCouvert} non couverts`}>
           <i className="status-en-place" style={{ width: pct(st.enPlace) }} />
           <i className="status-en-cours" style={{ width: pct(st.enCours) }} />
           <i className="status-a-concevoir" style={{ width: pct(st.aConcevoir) }} />

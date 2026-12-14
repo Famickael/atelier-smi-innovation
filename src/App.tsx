@@ -128,8 +128,10 @@ export default function App() {
   const newFrom = (kind: TemplateKind) => {
     setMenuOpen(false)
     if (state.nodes.length && !window.confirm('Remplacer le système actuel ? Pensez à l’exporter avant.')) return
-    setState({ ...buildTemplate(kind), name: state.name, organisation: state.organisation })
+    const tpl = buildTemplate(kind)
+    setState({ ...tpl, name: state.name, organisation: state.organisation })
     setSelectedId(null)
+    setToast(tpl.nodes.length ? `Modèle chargé : ${tpl.nodes.length} briques, toutes à faire` : 'Système vidé')
   }
 
   const exportJson = () => {
@@ -152,7 +154,7 @@ export default function App() {
 
   const TABS: [View, string][] = [
     ['studio', 'Studio'],
-    ['conformite', 'Conformité ISO 56001'],
+    ['conformite', 'Couverture ISO 56001'],
     ['presentation', 'Présentation'],
   ]
 
@@ -208,7 +210,7 @@ export default function App() {
                 <button role="menuitem" onClick={() => newFrom('essentiel')}>Socle essentiel (14 briques)</button>
                 <button role="menuitem" onClick={() => newFrom('complet')}>Système complet ISO 56001</button>
                 <div className="menu-sep" />
-                <button role="menuitem" onClick={exportJson}>Exporter (JSON)</button>
+                <button role="menuitem" onClick={exportJson}>Enregistrer une copie (fichier)</button>
                 <button
                   role="menuitem"
                   onClick={() => {
@@ -216,7 +218,7 @@ export default function App() {
                     fileRef.current?.click()
                   }}
                 >
-                  Importer (JSON)
+                  Ouvrir une copie
                 </button>
               </div>
             </>
@@ -249,6 +251,7 @@ export default function App() {
             removeBrick={removeBrick}
             addTool={addTool}
             showPrompt={setPrompt}
+            notify={setToast}
           />
         )}
         {view === 'conformite' && (
