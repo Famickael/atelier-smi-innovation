@@ -24,7 +24,7 @@ export default function ComplianceView({ state, openBrick, addBrick }: Props) {
             <h1>Couverture ISO 56001:2024</h1>
             <p className="print-only print-ident">{state.name}{state.organisation ? `, ${state.organisation}` : ''} · {new Date().toLocaleDateString('fr-FR')}</p>
             <p className="lead">
-              Chaque article de la norme est relié aux briques exigées posées sur le canvas. Quand plusieurs briques portent un article, il prend le niveau de la moins avancée. Les briques recommandées ou facultatives contribuent sans compter. « Information documentée » signale qu'une trace écrite est exigée.
+              Chaque article de la norme est relié aux briques exigées retenues dans le Studio. Quand plusieurs briques portent un article, il prend le niveau de la moins avancée. Les briques recommandées ou facultatives contribuent sans compter. « Information documentée » signale qu'une trace écrite est exigée.
             </p>
           </div>
           <div className="row-actions no-print">

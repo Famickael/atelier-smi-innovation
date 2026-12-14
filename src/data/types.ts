@@ -11,6 +11,12 @@ export type DomainId =
 
 export type Status = 'a-concevoir' | 'en-cours' | 'en-place'
 
+export type Phase = 'design' | 'build' | 'run'
+export type Health = 'ok' | 'surveiller' | 'defaut'
+export type LevelId = 'strategique' | 'tactique' | 'ressources' | 'operationnel' | 'pilotage'
+export type IndicatorId = 'idees' | 'vitesse' | 'valeur' | 'resilience'
+export type Impact = Record<IndicatorId, number>
+
 export interface Domain {
   id: DomainId
   title: string
@@ -54,6 +60,10 @@ export interface BlockDef {
   why: string
   /** Outils et livrables suggérés pour rendre la brique concrète. */
   tools: ToolDef[]
+  /** Effort de mise en place, de 1 à 3 (estimation IM Studio). */
+  cost: number
+  /** Contribution estimée aux quatre indicateurs, de 0 à 3. */
+  impact: Impact
 }
 
 export interface BrickElement {
@@ -73,12 +83,36 @@ export interface BrickData extends Record<string, unknown> {
   owner: string
   status: Status
   elements: BrickElement[]
+  /** Échéance de construction (AAAA-MM-JJ). */
+  due?: string
+  /** État de fonctionnement en phase Run. */
+  health?: Health
+}
+
+export interface Ritual {
+  id: string
+  title: string
+  /** Périodicité en mois. */
+  every: number
+  last?: string
+}
+
+export interface JournalEntry {
+  id: string
+  date: string
+  kind: 'amelioration' | 'non-conformite' | 'decision'
+  text: string
+  done: boolean
 }
 
 export interface SystemState {
-  version: 1
+  version: 2
   name: string
   organisation: string
-  nodes: { id: string; x: number; y: number; data: BrickData }[]
-  edges: { id: string; source: string; target: string; label?: string }[]
+  phase: Phase
+  designValidatedAt?: string
+  runStartedAt?: string
+  nodes: { id: string; data: BrickData }[]
+  rituals: Ritual[]
+  journal: JournalEntry[]
 }

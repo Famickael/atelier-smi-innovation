@@ -1,4 +1,4 @@
-import type { Clause, Domain } from './types'
+import type { Clause, Domain, DomainId, LevelId } from './types'
 
 /**
  * Structure de l'ISO 56001:2024 (articles 4 à 10).
@@ -12,7 +12,7 @@ export const DOMAINS: Domain[] = [
     id: 'contexte',
     title: 'Contexte',
     clause: '4',
-    color: '#2563eb',
+    color: '#5C4BB9',
     question: 'Dans quel environnement innovons-nous, et pour quoi faire ?',
     plain:
       "Comprendre le monde autour de l'entreprise et décider ce que l'on attend de l'innovation.",
@@ -21,7 +21,7 @@ export const DOMAINS: Domain[] = [
     id: 'leadership',
     title: 'Leadership',
     clause: '5',
-    color: '#7c3aed',
+    color: '#7B5EA7',
     question: 'Qui porte l’innovation et dans quelle direction ?',
     plain:
       'La direction donne le cap, fixe les règles du jeu et crée un climat favorable.',
@@ -30,7 +30,7 @@ export const DOMAINS: Domain[] = [
     id: 'planification',
     title: 'Planification',
     clause: '6',
-    color: '#0891b2',
+    color: '#4C79AF',
     question: 'Quels objectifs, quels paris et quelle organisation ?',
     plain:
       'Traduire le cap en objectifs, en portefeuille de paris et en organisation.',
@@ -39,7 +39,7 @@ export const DOMAINS: Domain[] = [
     id: 'support',
     title: 'Support',
     clause: '7',
-    color: '#059669',
+    color: '#669E66',
     question: 'Avec quels moyens ?',
     plain:
       'Les moyens nécessaires : personnes, temps, budget, savoirs, outils et méthodes.',
@@ -48,7 +48,7 @@ export const DOMAINS: Domain[] = [
     id: 'operations',
     title: 'Réalisation',
     clause: '8',
-    color: '#d97706',
+    color: '#C25700',
     question: 'Comment une opportunité devient-elle une solution déployée ?',
     plain:
       "Le chemin qui transforme une opportunité en solution qui crée de la valeur.",
@@ -57,7 +57,7 @@ export const DOMAINS: Domain[] = [
     id: 'evaluation',
     title: 'Évaluation',
     clause: '9',
-    color: '#db2777',
+    color: '#CC334D',
     question: 'Comment savons-nous que cela fonctionne ?',
     plain: 'Mesurer, auditer et faire le point en direction.',
   },
@@ -65,7 +65,7 @@ export const DOMAINS: Domain[] = [
     id: 'amelioration',
     title: 'Amélioration',
     clause: '10',
-    color: '#dc2626',
+    color: '#A8324A',
     question: 'Comment progressons-nous ?',
     plain: 'Corriger ce qui ne va pas et faire progresser le système.',
   },
@@ -237,3 +237,17 @@ export const FAMILY: { ref: string; title: string; use: string }[] = [
 
 export const clauseById = (id: string) => CLAUSES.find((c) => c.id === id)
 export const domainById = (id: string) => DOMAINS.find((d) => d.id === id)!
+
+/** Les niveaux du système, du cap stratégique au pilotage. */
+export const LEVELS: { id: LevelId; title: string; question: string; domains: DomainId[]; color: string }[] = [
+  { id: 'strategique', title: 'Cap stratégique', question: 'Pourquoi innover, pour qui et vers où ?', domains: ['contexte', 'leadership'], color: '#5C4BB9' },
+  { id: 'tactique', title: 'Planification', question: 'Quels objectifs, quels paris, quelle organisation ?', domains: ['planification'], color: '#4C79AF' },
+  { id: 'ressources', title: 'Ressources et soutien', question: 'Avec quels moyens ?', domains: ['support'], color: '#669E66' },
+  { id: 'operationnel', title: 'Réalisation', question: 'Comment une opportunité devient-elle de la valeur ?', domains: ['operations'], color: '#C25700' },
+  { id: 'pilotage', title: 'Pilotage et progrès', question: 'Comment savoir que cela fonctionne, et progresser ?', domains: ['evaluation', 'amelioration'], color: '#CC334D' },
+]
+
+export const levelOfDomain = (d: DomainId) => LEVELS.find((l) => l.domains.includes(d))!
+
+/** Les cinq processus génériques, dans l'ordre, de l'intention à la valeur. */
+export const PROCESS_CHAIN = ['opportunites', 'concepts', 'validation', 'developpement', 'deploiement']

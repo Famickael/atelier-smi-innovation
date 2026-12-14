@@ -33,12 +33,12 @@ export default function AssistantView({ state, runAction, showPrompt }: Props) {
         <h1>Assistant</h1>
         {empty ? (
           <p className="lead">
-            Votre canvas est vide. Commencez par un modèle (menu Fichier), ou posez la première brique conseillée ci-dessous.
+            Votre système est vide. Commencez par un modèle (menu Fichier), ou retenez la première brique conseillée ci-dessous.
           </p>
         ) : (
           <p className="lead">
             {suggestions.length
-              ? `${suggestions.length} suggestions tirées de l'état de votre canvas, classées par priorité.`
+              ? `${suggestions.length} suggestions tirées de l'état de votre système, classées par priorité.`
               : 'Aucune suggestion : votre système est complet au regard de la base de règles.'}
           </p>
         )}

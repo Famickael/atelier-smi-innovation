@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { blockById, LEVEL_LABEL, STATUS_LABEL } from '../data/blocks'
+import { blockById, HEALTH_LABEL, LEVEL_LABEL, STATUS_LABEL } from '../data/blocks'
 import { clauseById, DOMAINS, domainById } from '../data/clauses'
 import { buildPrompt, toolSuggestionsFor, uid } from '../data/logic'
-import type { BrickData, DomainId, Level, Status, SystemState } from '../data/types'
+import type { BrickData, DomainId, Health, Level, Status, SystemState } from '../data/types'
 
 interface Props {
   id: string
@@ -17,12 +17,14 @@ interface Props {
 
 const STATUSES: Status[] = ['a-concevoir', 'en-cours', 'en-place']
 const LEVELS: Level[] = ['exige', 'recommande', 'facultatif']
+const HEALTHS: Health[] = ['ok', 'surveiller', 'defaut']
 
 export default function Fiche({ data, state, update, remove, close, addTool, showPrompt }: Props) {
   const [newEl, setNewEl] = useState('')
   const def = blockById(data.defId)
   const d = domainById(data.domain)
   const suggestions = toolSuggestionsFor(data)
+  const phase = state.phase
 
   const addCustom = () => {
     const title = newEl.trim()
@@ -94,8 +96,18 @@ export default function Fiche({ data, state, update, remove, close, addTool, sho
           </section>
         )}
 
+        {phase !== 'design' && (
         <section className="fiche-section">
-          <h4>Avancement</h4>
+          <h4>{phase === 'build' ? 'Construction' : 'Fonctionnement'}</h4>
+          {phase === 'run' && data.status === 'en-place' && (
+            <div className="segmented" role="radiogroup" aria-label="État de fonctionnement">
+              {HEALTHS.map((h) => (
+                <button key={h} role="radio" aria-checked={(data.health ?? 'ok') === h} className={`seg health-${h}${(data.health ?? 'ok') === h ? ' on' : ''}`} onClick={() => update({ health: h })}>
+                  {HEALTH_LABEL[h]}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="segmented" role="radiogroup" aria-label="Avancement">
             {STATUSES.map((s) => (
               <button
@@ -113,10 +125,15 @@ export default function Fiche({ data, state, update, remove, close, addTool, sho
             <span>Responsable</span>
             <input className="input" value={data.owner} placeholder="Nom ou fonction" onChange={(e) => update({ owner: e.target.value })} />
           </label>
+          <label className="field">
+            <span>Échéance de mise en place</span>
+            <input className="input" type="date" value={data.due ?? ''} onChange={(e) => update({ due: e.target.value || undefined })} />
+          </label>
         </section>
+        )}
 
         <section className="fiche-section">
-          <h4>Note</h4>
+          <h4>Description</h4>
           <textarea
             className="textarea"
             rows={5}
@@ -128,7 +145,7 @@ export default function Fiche({ data, state, update, remove, close, addTool, sho
         </section>
 
         <section className="fiche-section">
-          <h4>Outils et éléments de la brique</h4>
+          <h4>{phase === 'design' ? 'Outils prévus pour cette brique' : 'Outils à créer'}</h4>
           {data.elements.length === 0 && <p className="hint">Aucun élément. Ajoutez un outil suggéré ou créez le vôtre.</p>}
           <ul className="elements">
             {data.elements.map((el) => (
@@ -137,6 +154,8 @@ export default function Fiche({ data, state, update, remove, close, addTool, sho
                   <input
                     type="checkbox"
                     checked={el.done}
+                    disabled={phase === 'design'}
+                    title={phase === 'design' ? 'Les outils se cochent en Build, une fois créés' : undefined}
                     onChange={(e) =>
                       update({ elements: data.elements.map((x) => (x.id === el.id ? { ...x, done: e.target.checked } : x)) })
                     }
@@ -198,14 +217,18 @@ export default function Fiche({ data, state, update, remove, close, addTool, sho
           <button className="btn" onClick={() => showPrompt(buildPrompt(state, 'brique', { brickTitle: data.title }))}>
             Prompt pour concevoir cette brique
           </button>
-          <button
-            className="btn danger"
-            onClick={() => {
-              if (window.confirm(`Supprimer la brique « ${data.title.trim() || 'sans titre'} » ?`)) remove()
-            }}
-          >
-            Supprimer la brique
-          </button>
+          {phase === 'design' ? (
+            <button
+              className="btn danger"
+              onClick={() => {
+                if (window.confirm(`Retirer la brique « ${data.title.trim() || 'sans titre'} » du système ?`)) remove()
+              }}
+            >
+              Retirer du système
+            </button>
+          ) : (
+            <p className="hint">Pour retirer une brique, rouvrez le design.</p>
+          )}
         </section>
       </div>
     </aside>

@@ -1,8 +1,10 @@
 import type { SystemState } from './data/types'
 import { DOMAINS } from './data/clauses'
 import { blockById } from './data/blocks'
+import { emptyState } from './data/logic'
 
-const KEY = 'atelier-smi:v1'
+const KEY = 'im-studio:v2'
+const OLD_KEY = 'atelier-smi:v1'
 
 export function saveLocal(state: SystemState) {
   try {
@@ -14,7 +16,7 @@ export function saveLocal(state: SystemState) {
 
 export function loadLocal(): SystemState | null {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY)
     return raw ? sanitize(JSON.parse(raw)) : null
   } catch {
     return null
@@ -23,9 +25,14 @@ export function loadLocal(): SystemState | null {
 
 const STATUSES = ['a-concevoir', 'en-cours', 'en-place']
 const LEVELS = ['exige', 'recommande', 'facultatif']
+const PHASES = ['design', 'build', 'run']
+const HEALTHS = ['ok', 'surveiller', 'defaut']
+const KINDS = ['amelioration', 'non-conformite', 'decision']
 const str = (v: unknown, d = '') => (typeof v === 'string' ? v : d)
+const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v)
+type N = SystemState['nodes'][number]['data']
 
-/** Valide et normalise un fichier importé. Renvoie null s'il est inutilisable. */
+/** Valide et normalise un fichier importé (versions 1 et 2). Renvoie null s'il est inutilisable. */
 export function sanitize(input: unknown): SystemState | null {
   if (!input || typeof input !== 'object') return null
   const s = input as Record<string, unknown>
@@ -33,14 +40,18 @@ export function sanitize(input: unknown): SystemState | null {
   const domainIds = DOMAINS.map((d) => d.id as string)
   const nodes: SystemState['nodes'] = []
   const seen = new Set<string>()
+  const seenDef = new Set<string>()
   for (const raw of s.nodes as unknown[]) {
     if (!raw || typeof raw !== 'object') continue
     const n = raw as Record<string, unknown>
     const d = (n.data ?? {}) as Record<string, unknown>
     const id = str(n.id)
     if (!id || seen.has(id)) continue
-    seen.add(id)
     const def = blockById(typeof d.defId === 'string' ? d.defId : undefined)
+    // Une brique de la bibliothèque n'existe qu'une fois dans le système.
+    if (def && seenDef.has(def.id)) continue
+    seen.add(id)
+    if (def) seenDef.add(def.id)
     const elSeen = new Set<string>()
     let level = LEVELS.includes(str(d.level)) ? str(d.level) : 'facultatif'
     // Une brique libre ne peut pas se dire exigée par la norme.
@@ -48,16 +59,16 @@ export function sanitize(input: unknown): SystemState | null {
     else if (level === 'exige') level = 'recommande'
     nodes.push({
       id,
-      x: Number.isFinite(n.x) ? (n.x as number) : 0,
-      y: Number.isFinite(n.y) ? (n.y as number) : 0,
       data: {
         defId: def?.id,
-        title: str(d.title, 'Brique'),
-        domain: (domainIds.includes(str(d.domain)) ? d.domain : 'contexte') as SystemState['nodes'][number]['data']['domain'],
-        level: level as SystemState['nodes'][number]['data']['level'],
+        title: str(d.title, def?.title ?? 'Brique'),
+        domain: (def ? def.domain : domainIds.includes(str(d.domain)) ? d.domain : 'contexte') as N['domain'],
+        level: level as N['level'],
         note: str(d.note),
         owner: str(d.owner),
-        status: (STATUSES.includes(str(d.status)) ? d.status : 'a-concevoir') as SystemState['nodes'][number]['data']['status'],
+        status: (STATUSES.includes(str(d.status)) ? d.status : 'a-concevoir') as N['status'],
+        due: isDate(d.due) ? d.due.slice(0, 10) : undefined,
+        health: HEALTHS.includes(str(d.health)) ? (d.health as N['health']) : undefined,
         elements: Array.isArray(d.elements)
           ? (d.elements as Record<string, unknown>[])
               .filter((e) => e && typeof e === 'object' && typeof e.id === 'string' && !elSeen.has(e.id) && !!elSeen.add(e.id))
@@ -72,25 +83,40 @@ export function sanitize(input: unknown): SystemState | null {
       },
     })
   }
-  const edges: SystemState['edges'] = []
-  const pairs = new Set<string>()
   if ((s.nodes as unknown[]).length > 0 && nodes.length === 0) return null
-  if (Array.isArray(s.edges)) {
-    for (const raw of s.edges as Record<string, unknown>[]) {
-      if (!raw || typeof raw !== 'object') continue
-      const source = str(raw.source)
-      const target = str(raw.target)
-      const key = `${source}→${target}`
-      if (seen.has(source) && seen.has(target) && source !== target && !pairs.has(key) && pairs.add(key))
-        edges.push({ id: `e-${source}-${target}`, source, target })
-    }
-  }
+
+  const base = emptyState()
+  const rituals = Array.isArray(s.rituals)
+    ? (s.rituals as Record<string, unknown>[])
+        .filter((r) => r && typeof r === 'object' && typeof r.id === 'string' && typeof r.title === 'string')
+        .map((r) => ({
+          id: r.id as string,
+          title: r.title as string,
+          every: Number.isFinite(r.every) && (r.every as number) > 0 ? Math.round(r.every as number) : 12,
+          last: isDate(r.last) ? r.last.slice(0, 10) : undefined,
+        }))
+    : []
+  const journal = Array.isArray(s.journal)
+    ? (s.journal as Record<string, unknown>[])
+        .filter((j) => j && typeof j === 'object' && typeof j.id === 'string' && typeof j.text === 'string')
+        .map((j) => ({
+          id: j.id as string,
+          date: isDate(j.date) ? j.date.slice(0, 10) : new Date().toISOString().slice(0, 10),
+          kind: (KINDS.includes(str(j.kind)) ? j.kind : 'amelioration') as SystemState['journal'][number]['kind'],
+          text: j.text as string,
+          done: j.done === true,
+        }))
+    : []
   return {
-    version: 1,
-    name: str(s.name, "Notre système de management de l'innovation"),
+    version: 2,
+    name: str(s.name, base.name),
     organisation: str(s.organisation),
+    phase: (PHASES.includes(str(s.phase)) ? s.phase : 'design') as SystemState['phase'],
+    designValidatedAt: isDate(s.designValidatedAt) ? s.designValidatedAt : undefined,
+    runStartedAt: isDate(s.runStartedAt) ? s.runStartedAt : undefined,
     nodes,
-    edges,
+    rituals: rituals.length ? rituals : base.rituals,
+    journal,
   }
 }
 

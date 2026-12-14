@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { blockById, LEVEL_LABEL, STATUS_LABEL } from '../data/blocks'
 import { CLAUSES, DOMAINS, PRINCIPLES } from '../data/clauses'
-import { computeCoverage, computeSuggestions, coverageStats } from '../data/logic'
+import { INDICATORS } from '../data/impacts'
+import { computeCoverage, computeIndicators, computeSuggestions, coverageStats, PHASE_LABEL } from '../data/logic'
 import type { SystemState } from '../data/types'
 
 type Audience = 'public' | 'direction'
@@ -77,7 +78,7 @@ export default function PresentationView({ state }: { state: SystemState }) {
       </div>
 
       <div className="stage" ref={stageRef}>
-        <article className="slide" style={{ ['--dc' as string]: slide.color ?? '#1f2a44' }} aria-live="polite">
+        <article className="slide" style={{ ['--dc' as string]: slide.color ?? '#282A32' }} aria-live="polite">
           <header className="slide-head">
             <h1>{slide.title}</h1>
           </header>
@@ -102,7 +103,7 @@ export default function PresentationView({ state }: { state: SystemState }) {
       {/* Version imprimable : toutes les diapositives à la suite */}
       <div className="print-only">
         {slides.map((s, i) => (
-          <article key={s.key} className="slide print-slide" style={{ ['--dc' as string]: s.color ?? '#1f2a44' }}>
+          <article key={s.key} className="slide print-slide" style={{ ['--dc' as string]: s.color ?? '#282A32' }}>
             <header className="slide-head"><h1>{s.title}</h1></header>
             <div className="slide-body">{s.body}</div>
             <footer className="slide-foot"><span>{state.organisation || state.name}</span><span>{i + 1} / {slides.length}</span></footer>
@@ -255,8 +256,8 @@ function buildSlides(state: SystemState, audience: Audience): Slide[] {
           <div className="stats">
             <div className="stat"><b>{st.pctCartographie} %</b><span>des articles ISO 56001 couverts par une brique</span></div>
             <div className="stat"><b>{st.enPlace}</b><span>en place</span></div>
-            <div className="stat"><b>{st.enCours}</b><span>en cours</span></div>
-            <div className="stat"><b>{st.aConcevoir}</b><span>à concevoir</span></div>
+            <div className="stat"><b>{st.enCours}</b><span>en construction</span></div>
+            <div className="stat"><b>{st.aConcevoir}</b><span>à construire</span></div>
             <div className="stat warn"><b>{st.nonCouvert}</b><span>non couverts</span></div>
           </div>
           <div className="dom-bars">
@@ -277,8 +278,21 @@ function buildSlides(state: SystemState, audience: Audience): Slide[] {
             })}
           </div>
           <p className="legend-inline">
-            <i className="dot status-en-place" /> En place <i className="dot status-en-cours" /> En cours <i className="dot status-a-concevoir" /> À concevoir
+            <i className="dot status-en-place" /> En place <i className="dot status-en-cours" /> En construction <i className="dot status-a-concevoir" /> À construire
           </p>
+          <h3 className="ind-title">Ce que le système doit produire · phase {PHASE_LABEL[state.phase]}</h3>
+          <div className="ind-row">
+            {computeIndicators(state).scores.map((sc) => {
+              const ind = INDICATORS.find((i) => i.id === sc.id)!
+              return (
+                <div key={sc.id} className={`gate-ind ind-${sc.id}`}>
+                  <span className="gi-label"><span aria-hidden>{ind.icon}</span> {ind.title}</span>
+                  <span className="g-bar"><b style={{ width: `${Math.min(sc.design, 100)}%` }} /><i style={{ width: `${Math.min(sc.real, 100)}%` }} /></span>
+                  <span className="gi-val">{sc.real} % <small>/ {sc.design} % visés</small></span>
+                </div>
+              )
+            })}
+          </div>
         </div>
       ),
     })

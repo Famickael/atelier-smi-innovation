@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { BLOCKS } from '../src/data/blocks'
-import { CLAUSES, DOMAINS } from '../src/data/clauses'
+import { CLAUSES, DOMAINS, LEVELS, PROCESS_CHAIN } from '../src/data/clauses'
+import { IMPACTS } from '../src/data/impacts'
 import {
   DEPLOYMENT_STEPS, deploymentProgress,
   buildGapReport, buildPrompt, buildTemplate, computeCoverage, computeSuggestions, coverageStats,
+  buildProgress, computeIndicators, designReview, emptyState, ritualStatus,
 } from '../src/data/logic'
 import { sanitize } from '../src/storage'
 
@@ -29,7 +31,7 @@ describe('données de référence', () => {
 })
 
 describe('couverture', () => {
-  it('canvas vide : rien de couvert', () => {
+  it('système vide : rien de couvert', () => {
     const st = coverageStats(computeCoverage(buildTemplate('vide')))
     expect(st.nonCouvert).toBe(CLAUSES.length)
     expect(st.pctCartographie).toBe(0)
@@ -63,7 +65,7 @@ describe('couverture', () => {
 })
 
 describe('assistant', () => {
-  it('canvas vide : propose la première pierre et les briques exigées', () => {
+  it('système vide : propose la première pierre et les briques exigées', () => {
     const sug = computeSuggestions(buildTemplate('vide'))
     expect(sug[0].kind).toBe('fondation')
     const adds = sug.filter((s) => s.action?.type === 'add-brick').map((s) => (s.action as { defId: string }).defId)
@@ -116,10 +118,64 @@ describe('import', () => {
     expect(sanitize({ nodes: [{ id: 'z', data: { level: 'exige' } }] })!.nodes[0].data.level).toBe('recommande')
     expect(s.nodes[0].data.status).toBe('a-concevoir')
     expect(s.nodes[0].data.domain).toBe('contexte')
-    expect(s.edges).toHaveLength(0)
+    expect(s.phase).toBe('design')
+    expect(s.version).toBe(2)
   })
   it('aller-retour sans perte', () => {
     const s = buildTemplate('complet')
     expect(sanitize(JSON.parse(JSON.stringify(s)))).toEqual(s)
+  })
+})
+
+describe('niveaux, phases et indicateurs', () => {
+  it('chaque domaine appartient à un seul niveau, chaque brique a un coût et un impact', () => {
+    for (const d of DOMAINS) expect(LEVELS.filter((l) => l.domains.includes(d.id))).toHaveLength(1)
+    for (const b of BLOCKS) {
+      expect(IMPACTS[b.id], b.id).toBeDefined()
+      expect(b.cost).toBeGreaterThanOrEqual(1)
+      expect(b.cost).toBeLessThanOrEqual(3)
+    }
+    for (const id of PROCESS_CHAIN) expect(BLOCKS.find((b) => b.id === id)?.domain).toBe('operations')
+  })
+  it('indicateurs : 0 % à vide, 100 % de potentiel pour le modèle complet, réalisé seulement une fois en place', () => {
+    expect(computeIndicators(emptyState()).scores.every((s) => s.design === 0 && s.real === 0)).toBe(true)
+    const full = buildTemplate('complet')
+    const i = computeIndicators(full)
+    expect(i.scores.every((s) => s.design === 100 && s.real === 0)).toBe(true)
+    expect(i.cost).toBeGreaterThan(0)
+    full.nodes.forEach((n) => (n.data.status = 'en-place'))
+    expect(computeIndicators(full).scores.every((s) => s.real === 100)).toBe(true)
+  })
+  it('revue de design : vide = bloquant ; socle = faiblesses avec briques à ajouter ; complet = 100 %', () => {
+    expect(designReview(emptyState()).blocking).toBe(true)
+    const socle = designReview(buildTemplate('essentiel'))
+    expect(socle.blocking).toBe(false)
+    expect(socle.conformity).toBeGreaterThan(0)
+    expect(socle.conformity).toBeLessThan(100)
+    expect(socle.weaknesses.some((w) => w.defId)).toBe(true)
+    const full = buildTemplate('complet')
+    full.nodes.forEach((n) => (n.data.note = 'décrit'))
+    const r = designReview(full)
+    expect(r.conformity).toBe(100)
+    expect(r.weaknesses.filter((w) => w.severity === 'majeure')).toHaveLength(0)
+  })
+  it('avancement de construction et rendez-vous', () => {
+    const s = buildTemplate('essentiel')
+    s.nodes[0].data.status = 'en-place'
+    const bp = buildProgress(s)
+    expect(bp.enPlace).toBe(1)
+    expect(bp.noOwner).toBe(s.nodes.length)
+    expect(ritualStatus({ id: 'r', title: 'R', every: 12 }).state).toBe('jamais')
+    expect(ritualStatus({ id: 'r', title: 'R', every: 3, last: '2026-01-10' }, new Date('2026-06-01')).state).toBe('retard')
+    expect(ritualStatus({ id: 'r', title: 'R', every: 12, last: '2026-01-10' }, new Date('2026-06-01')).state).toBe('ok')
+  })
+  it('import : reprend un fichier de la version 1 et garde phase, rendez-vous et journal de la version 2', () => {
+    const v1 = sanitize({ version: 1, name: 'N', nodes: [{ id: 'a', position: { x: 1, y: 2 }, data: { defId: 'strategie', title: 'Stratégie', domain: 'planification', level: 'exige', status: 'en-cours' } }], edges: [] })!
+    expect(v1.version).toBe(2)
+    expect(v1.phase).toBe('design')
+    expect(v1.nodes[0].data.defId).toBe('strategie')
+    expect(v1.rituals.length).toBeGreaterThan(0)
+    const v2 = { ...buildTemplate('essentiel'), phase: 'run' as const, journal: [{ id: 'j', date: '2026-12-01', kind: 'decision' as const, text: 'T', done: false }] }
+    expect(sanitize(JSON.parse(JSON.stringify(v2)))).toEqual(v2)
   })
 })

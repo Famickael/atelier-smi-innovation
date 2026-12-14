@@ -1,12 +1,10 @@
 import { BLOCKS, blockById, STATUS_LABEL, LEVEL_LABEL } from './blocks'
-import { CLAUSES, DOMAINS, domainById } from './clauses'
-import type { BlockDef, BrickData, Status, SystemState } from './types'
+import { CLAUSES, DOMAINS, LEVELS, domainById } from './clauses'
+import { INDICATORS } from './impacts'
+import type { BlockDef, BrickData, Impact, Ritual, Status, SystemState } from './types'
 
 export const uid = () =>
   Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4)
-
-export const COL_W = 270
-export const ROW_H = 110
 
 export function brickFromDef(def: BlockDef): BrickData {
   return {
@@ -27,53 +25,35 @@ export const ESSENTIAL_IDS = [
   'amelioration-continue',
 ]
 
-const TEMPLATE_LINKS: [string, string][] = [
-  ['contexte-enjeux', 'espaces-opportunite'],
-  ['espaces-opportunite', 'intention'],
-  ['contexte-enjeux', 'strategie'],
-  ['intention', 'strategie'],
-  ['strategie', 'objectifs'],
-  ['strategie', 'portefeuille'],
-  ['portefeuille', 'initiatives'],
-  ['initiatives', 'processus'],
-  ['opportunites', 'concepts'],
-  ['concepts', 'validation'],
-  ['validation', 'developpement'],
-  ['developpement', 'deploiement'],
-  ['objectifs', 'indicateurs'],
-  ['indicateurs', 'revue-direction'],
-  ['revue-direction', 'amelioration-continue'],
-]
-
 export type TemplateKind = 'vide' | 'essentiel' | 'complet'
 
-export function buildTemplate(kind: TemplateKind): SystemState {
-  const base: SystemState = {
-    version: 1,
+export const DEFAULT_RITUALS: Ritual[] = [
+  { id: 'revue-direction', title: 'Revue de direction', every: 12 },
+  { id: 'audit-interne', title: 'Audit interne', every: 12 },
+  { id: 'revue-portefeuille', title: 'Revue de portefeuille', every: 3 },
+  { id: 'revue-indicateurs', title: 'Point sur les indicateurs', every: 3 },
+  { id: 'revue-contexte', title: 'Mise à jour du contexte et des espaces d’opportunité', every: 12 },
+]
+
+export function emptyState(): SystemState {
+  return {
+    version: 2,
     name: "Notre système de management de l'innovation",
     organisation: '',
+    phase: 'design',
     nodes: [],
-    edges: [],
+    rituals: DEFAULT_RITUALS.map((r) => ({ ...r })),
+    journal: [],
   }
+}
+
+export function buildTemplate(kind: TemplateKind): SystemState {
+  const base = emptyState()
   if (kind === 'vide') return base
   const defs = BLOCKS.filter((b) =>
     kind === 'complet' ? b.level === 'exige' : ESSENTIAL_IDS.includes(b.id),
   )
-  const idByDef = new Map<string, string>()
-  DOMAINS.forEach((d, col) => {
-    defs
-      .filter((b) => b.domain === d.id)
-      .forEach((b, row) => {
-        const id = uid() + b.id.slice(0, 3)
-        idByDef.set(b.id, id)
-        base.nodes.push({ id, x: col * COL_W, y: row * ROW_H, data: brickFromDef(b) })
-      })
-  })
-  for (const [a, b] of TEMPLATE_LINKS) {
-    const s = idByDef.get(a)
-    const tg = idByDef.get(b)
-    if (s && tg) base.edges.push({ id: `e-${s}-${tg}`, source: s, target: tg })
-  }
+  base.nodes = defs.map((b) => ({ id: uid() + b.id.slice(0, 3), data: brickFromDef(b) }))
   return base
 }
 
@@ -295,7 +275,7 @@ export const DEPLOYMENT_STEPS: { id: string; title: string; goal: string; bricks
     methods: ['Analyse SWOT et PESTEL', "Carte influence / intérêt des parties intéressées", 'Cercle d’or : pourquoi, comment, quoi'] },
   { id: 'diagnostiquer', title: "Diagnostiquer l'existant", goal: 'Recenser ce qui existe déjà et mesurer les écarts avec la norme.',
     bricks: ['culture', 'risques-opportunites', 'maturite'],
-    methods: ['Onglet Conformité de cet atelier', 'Radar de maturité', 'Entretiens et ateliers de co-analyse'] },
+    methods: ['Onglet Conformité d’IM Studio', 'Radar de maturité', 'Entretiens et ateliers de co-analyse'] },
   { id: 'concevoir', title: 'Concevoir le système', goal: 'Poser le cadre : règles du jeu, rôles, portefeuille et processus.',
     bricks: ['politique', 'strategie', 'roles', 'objectifs', 'changements', 'portefeuille', 'structures', 'financement', 'processus', 'initiatives', 'pilotage-operationnel'],
     methods: ['Matrice des responsabilités (RACI)', 'Cartographie de processus', 'Arbre d’indicateurs'] },
@@ -307,7 +287,7 @@ export const DEPLOYMENT_STEPS: { id: string; title: string; goal: string; bricks
     methods: ['Tableau de bord', "Fiches d'audit interne", 'Diagramme des causes (Ishikawa)'] },
   { id: 'valoriser', title: 'Communiquer et valoriser', goal: 'Faire connaître la démarche et reconnaître ceux qui y contribuent.',
     bricks: ['communication', 'collaboration', 'connaissances', 'reconnaissance'],
-    methods: ['Plan de communication', 'Récits de projets', 'Onglet Présentation de cet atelier'] },
+    methods: ['Plan de communication', 'Récits de projets', 'Onglet Présentation d’IM Studio'] },
 ]
 
 export function deploymentProgress(state: SystemState) {
@@ -335,6 +315,7 @@ export function deploymentProgress(state: SystemState) {
 export function describeSystem(state: SystemState): string {
   const lines: string[] = []
   lines.push(`Système : ${state.name}${state.organisation ? ` (${state.organisation})` : ''}`)
+  lines.push(`Phase : ${PHASE_LABEL[state.phase]}`)
   for (const d of DOMAINS) {
     const nodes = state.nodes.filter((n) => n.data.domain === d.id)
     if (!nodes.length) continue
@@ -348,14 +329,6 @@ export function describeSystem(state: SystemState): string {
       for (const e of n.data.elements)
         lines.push(`  · ${e.title}${e.done ? ' (fait)' : ' (à créer)'}`)
     }
-  }
-  const titleOf = (id: string) => state.nodes.find((n) => n.id === id)?.data.title
-  const links = state.edges
-    .map((e) => [titleOf(e.source), titleOf(e.target)])
-    .filter(([a, b]) => a && b)
-  if (links.length) {
-    lines.push('\n## Liens')
-    for (const [a, b] of links) lines.push(`- ${a} → ${b}`)
   }
   return lines.join('\n')
 }
@@ -432,3 +405,126 @@ export function buildGapReport(state: SystemState): string {
 }
 
 export { domainById }
+
+// ───────── Phases
+
+export const PHASE_LABEL = { design: 'Design', build: 'Build', run: 'Run' } as const
+export const PHASE_PLAIN = {
+  design: 'Concevoir : choisir les briques du système et dire ce qu’elles recouvrent.',
+  build: 'Construire : créer les outils de chaque brique, nommer les responsables, mettre en place.',
+  run: 'Faire tourner : suivre le fonctionnement, tenir les rendez-vous, améliorer.',
+} as const
+
+// ───────── Indicateurs (idées, vitesse, valeur, résilience)
+
+const ZERO: Impact = { idees: 0, vitesse: 0, valeur: 0, resilience: 0 }
+const addImpact = (a: Impact, b: Impact): Impact => ({
+  idees: a.idees + b.idees,
+  vitesse: a.vitesse + b.vitesse,
+  valeur: a.valeur + b.valeur,
+  resilience: a.resilience + b.resilience,
+})
+
+/** Référence 100 % : toutes les briques exigées par la norme. */
+export const INDICATOR_REFERENCE: Impact = BLOCKS.filter((b) => b.level === 'exige').reduce(
+  (acc, b) => addImpact(acc, b.impact),
+  ZERO,
+)
+
+export interface IndicatorScore {
+  id: keyof Impact
+  /** Potentiel du design, en % de la référence (peut dépasser 100). */
+  design: number
+  /** Réalisé : briques en place uniquement. */
+  real: number
+}
+
+export function computeIndicators(state: SystemState) {
+  let design = ZERO
+  let real = ZERO
+  let cost = 0
+  const seen = new Set<string>()
+  for (const n of state.nodes) {
+    const def = blockById(n.data.defId)
+    if (!def || seen.has(def.id)) continue
+    seen.add(def.id)
+    design = addImpact(design, def.impact)
+    cost += def.cost
+    if (n.data.status === 'en-place') real = addImpact(real, def.impact)
+  }
+  const pct = (v: number, ref: number) => Math.round((v / ref) * 100)
+  const scores: IndicatorScore[] = INDICATORS.map((i) => ({
+    id: i.id,
+    design: pct(design[i.id], INDICATOR_REFERENCE[i.id]),
+    real: pct(real[i.id], INDICATOR_REFERENCE[i.id]),
+  }))
+  return { scores, cost }
+}
+
+// ───────── Revue de design (avant le passage en Build)
+
+export interface Weakness {
+  severity: 'majeure' | 'mineure'
+  title: string
+  text: string
+  defId?: string
+}
+
+export function designReview(state: SystemState) {
+  const cov = computeCoverage(state)
+  const stats = coverageStats(cov)
+  const { scores, cost } = computeIndicators(state)
+  const present = new Set(state.nodes.map((n) => n.data.defId).filter(Boolean) as string[])
+  const weaknesses: Weakness[] = []
+
+  for (const l of LEVELS) {
+    const missing = BLOCKS.filter((b) => b.level === 'exige' && l.domains.includes(b.domain) && !present.has(b.id))
+    const total = BLOCKS.filter((b) => b.level === 'exige' && l.domains.includes(b.domain)).length
+    if (missing.length === total)
+      weaknesses.push({ severity: 'majeure', title: `Niveau « ${l.title} » vide`, text: `Aucune des ${total} briques exigées de ce niveau n’est retenue. Le système ne tient pas sans lui.` })
+  }
+  for (const s of computeSuggestions(state)) {
+    if (s.kind === 'coherence' && s.action?.type === 'add-brick')
+      weaknesses.push({ severity: blockById(s.action.defId)?.level === 'exige' ? 'majeure' : 'mineure', title: s.title, text: s.text, defId: s.action.defId })
+  }
+  const flagged = new Set(weaknesses.map((w) => w.defId))
+  const missingReq = BLOCKS.filter((b) => b.level === 'exige' && !present.has(b.id) && !flagged.has(b.id))
+  for (const b of missingReq)
+    weaknesses.push({ severity: 'mineure', title: `Brique exigée non retenue : ${b.title}`, text: `Articles non couverts : ${b.clauses.join(', ')}.`, defId: b.id })
+  for (const sc of scores) {
+    const ind = INDICATORS.find((i) => i.id === sc.id)!
+    if (sc.design < 50)
+      weaknesses.push({ severity: sc.design < 25 ? 'majeure' : 'mineure', title: `Indicateur « ${ind.title} » faible (${sc.design} %)`, text: ind.plain })
+  }
+  const undescribed = state.nodes.filter((n) => !n.data.note.trim()).length
+  if (state.nodes.length && undescribed)
+    weaknesses.push({ severity: 'mineure', title: `${undescribed} brique${undescribed > 1 ? 's' : ''} sans description`, text: 'Une note par brique rend le design compréhensible par la direction.' })
+
+  const order = { majeure: 0, mineure: 1 }
+  weaknesses.sort((a, b) => order[a.severity] - order[b.severity])
+  return {
+    conformity: stats.pctCartographie,
+    stats,
+    scores,
+    cost,
+    weaknesses,
+    blocking: state.nodes.length === 0,
+  }
+}
+
+/** Avancement de la construction : part des outils faits et des briques en place. */
+export function buildProgress(state: SystemState) {
+  const bricks = state.nodes.length
+  const enPlace = state.nodes.filter((n) => n.data.status === 'en-place').length
+  const tools = state.nodes.reduce((a, n) => a + n.data.elements.length, 0)
+  const toolsDone = state.nodes.reduce((a, n) => a + n.data.elements.filter((e) => e.done).length, 0)
+  const noOwner = state.nodes.filter((n) => !n.data.owner.trim()).length
+  return { bricks, enPlace, tools, toolsDone, noOwner, pct: bricks ? Math.round((enPlace / bricks) * 100) : 0 }
+}
+
+export function ritualStatus(r: Ritual, today = new Date()) {
+  if (!r.last) return { state: 'jamais' as const, next: undefined }
+  const next = new Date(r.last)
+  next.setMonth(next.getMonth() + r.every)
+  return { state: next < today ? ('retard' as const) : ('ok' as const), next: next.toISOString().slice(0, 10) }
+}

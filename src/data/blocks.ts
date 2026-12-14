@@ -1,4 +1,5 @@
 import type { BlockDef, ToolDef } from './types'
+import { IMPACTS } from './impacts'
 
 const t = (id: string, title: string, desc: string): ToolDef => ({ id, title, desc })
 
@@ -8,7 +9,7 @@ const t = (id: string, title: string, desc: string): ToolDef => ({ id, title, de
  * « recommande » : bonne pratique issue des guides de la famille 56000.
  * « facultatif » : dispositif optionnel, selon le contexte de l'entreprise.
  */
-export const BLOCKS: BlockDef[] = [
+const RAW: Omit<BlockDef, 'cost' | 'impact'>[] = [
   // ───────── Contexte
   {
     id: 'contexte-enjeux', domain: 'contexte', level: 'exige', title: 'Contexte et enjeux', clauses: ['4.1'],
@@ -53,7 +54,7 @@ export const BLOCKS: BlockDef[] = [
     why: 'Un périmètre clair évite les malentendus et rend le système auditable.',
     tools: [
       t('fiche-perimetre', 'Fiche de périmètre', 'Offres, processus, entités et sites inclus et exclus.'),
-      t('carto-systeme', 'Cartographie du système', 'Les composantes du système et leurs interactions. Ce canvas peut en tenir lieu.'),
+      t('carto-systeme', 'Cartographie du système', 'Les composantes du système et leurs interactions. Le Studio peut en tenir lieu.'),
     ],
   },
   {
@@ -424,7 +425,7 @@ export const BLOCKS: BlockDef[] = [
     why: 'Un regard impartial détecte ce que l’habitude ne voit plus.',
     tools: [
       t('programme-audit', "Programme d'audit", 'Quoi, quand, par qui.'),
-      t('grille-audit', "Grille d'audit", 'Questions par article de la norme. Le suivi de couverture de cet atelier peut servir de base.'),
+      t('grille-audit', "Grille d'audit", 'Questions par article de la norme. Le suivi de couverture d’IM Studio peut servir de base.'),
     ],
   },
   {
@@ -466,6 +467,8 @@ export const BLOCKS: BlockDef[] = [
   },
 ]
 
+export const BLOCKS: BlockDef[] = RAW.map((b) => ({ ...b, ...IMPACTS[b.id] }))
+
 export const blockById = (id: string | undefined) =>
   id ? BLOCKS.find((b) => b.id === id) : undefined
 
@@ -476,7 +479,13 @@ export const LEVEL_LABEL = {
 } as const
 
 export const STATUS_LABEL = {
-  'a-concevoir': 'À concevoir',
-  'en-cours': 'En cours',
+  'a-concevoir': 'À construire',
+  'en-cours': 'En construction',
   'en-place': 'En place',
+} as const
+
+export const HEALTH_LABEL = {
+  ok: 'Fonctionne',
+  surveiller: 'À surveiller',
+  defaut: 'En défaut',
 } as const

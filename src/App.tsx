@@ -1,73 +1,37 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  addEdge,
-  useEdgesState,
-  useReactFlow,
-  useNodesState,
-  type Connection,
-  type Edge,
-  type Node,
-} from '@xyflow/react'
 import { blockById } from './data/blocks'
-import { DOMAINS } from './data/clauses'
 import {
   brickFromDef,
   buildTemplate,
-  COL_W,
-  ROW_H,
   uid,
   type SuggestionAction,
   type TemplateKind,
 } from './data/logic'
-import type { BrickData, DomainId, SystemState } from './data/types'
+import type { BrickData, DomainId, JournalEntry, Phase, Ritual, SystemState } from './data/types'
 import { download, loadLocal, sanitize, saveLocal } from './storage'
-import CanvasView from './components/CanvasView'
+import StudioView from './components/StudioView'
 import ComplianceView from './components/ComplianceView'
 import AssistantView from './components/AssistantView'
 import PresentationView from './components/PresentationView'
 import PromptModal from './components/PromptModal'
+import PhaseBar from './components/PhaseBar'
+import GateModal from './components/GateModal'
 
-export type BrickNodeT = Node<BrickData, 'brick'>
-type View = 'canvas' | 'assistant' | 'conformite' | 'presentation'
+type View = 'studio' | 'assistant' | 'conformite' | 'presentation'
 
-const toNodes = (s: SystemState): BrickNodeT[] =>
-  s.nodes.map((n) => ({ id: n.id, type: 'brick', position: { x: n.x, y: n.y }, data: n.data }))
-const toEdges = (s: SystemState): Edge[] =>
-  s.edges.map((e) => ({ id: e.id, source: e.source, target: e.target }))
-
-const initial = (): SystemState => loadLocal() ?? buildTemplate('essentiel')
+const today = () => new Date().toISOString().slice(0, 10)
 
 export default function App() {
-  const first = useRef<SystemState | null>(null)
-  if (!first.current) first.current = initial()
-  const [nodes, setNodes, onNodesChange] = useNodesState<BrickNodeT>(toNodes(first.current))
-  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(toEdges(first.current))
-  const [meta, setMeta] = useState({
-    name: first.current.name,
-    organisation: first.current.organisation,
-  })
-  const [view, setView] = useState<View>('canvas')
-  const rf = useReactFlow()
+  const [state, setState] = useState<SystemState>(() => loadLocal() ?? buildTemplate('vide'))
+  const [view, setView] = useState<View>('studio')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [prompt, setPrompt] = useState<string | null>(null)
-  const closePrompt = useCallback(() => setPrompt(null), [])
+  const [gate, setGate] = useState<null | 'build' | 'run'>(null)
+  const [celebrate, setCelebrate] = useState<Phase | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
-
-  const state: SystemState = useMemo(
-    () => ({
-      version: 1,
-      name: meta.name,
-      organisation: meta.organisation,
-      nodes: nodes.map((n) => ({ id: n.id, x: n.position.x, y: n.position.y, data: n.data })),
-      edges: edges.map((e) => ({ id: e.id, source: e.source, target: e.target })),
-    }),
-    [nodes, edges, meta],
-  )
-
-  // Une seule source de vérité pour la sélection : l'état des nœuds React Flow.
-  const selectedNodes = nodes.filter((n) => n.selected)
-  const selectedId = selectedNodes.length === 1 ? selectedNodes[0].id : null
+  const closePrompt = useCallback(() => setPrompt(null), [])
 
   const stateRef = useRef(state)
   stateRef.current = state
@@ -86,200 +50,165 @@ export default function App() {
     }
   }, [])
 
-  const fitSoon = useCallback(() => {
-    setTimeout(() => void rf.fitView({ padding: 0.15, maxZoom: 1, minZoom: 0.5, duration: 200 }), 60)
-  }, [rf])
-
-  /** Amène une brique au centre de la zone visible. */
-  const focusNode = useCallback(
-    (id: string) => {
-      setTimeout(() => {
-        const n = rf.getNode(id)
-        if (n) void rf.setCenter(n.position.x + 110, n.position.y + 40, { zoom: Math.max(rf.getZoom(), 0.8), duration: 250 })
-      }, 80)
-    },
-    [rf],
-  )
-
   useEffect(() => {
     if (!toast) return
     const h = setTimeout(() => setToast(null), 2600)
     return () => clearTimeout(h)
   }, [toast])
+  useEffect(() => {
+    if (!celebrate) return
+    const h = setTimeout(() => setCelebrate(null), 2200)
+    return () => clearTimeout(h)
+  }, [celebrate])
 
-  const loadState = useCallback(
-    (s: SystemState) => {
-      setNodes(toNodes(s))
-      setEdges(toEdges(s))
-      setMeta({ name: s.name, organisation: s.organisation })
-      fitSoon()
-    },
-    [setNodes, setEdges, fitSoon],
+  const selected = useMemo(
+    () => state.nodes.find((n) => n.id === selectedId) ?? null,
+    [state.nodes, selectedId],
   )
 
-  const freeSpot = useCallback(
-    (domain: DomainId) => {
-      const col = DOMAINS.findIndex((d) => d.id === domain)
-      const x = col * COL_W
-      const ys = nodes.filter((n) => Math.abs(n.position.x - x) < COL_W / 2).map((n) => n.position.y)
-      return { x, y: ys.length ? Math.max(...ys) + ROW_H : 0 }
-    },
-    [nodes],
-  )
+  const addBrick = useCallback((defId: string) => {
+    const def = blockById(defId)
+    if (!def) return
+    const existing = stateRef.current.nodes.find((n) => n.data.defId === defId)
+    if (existing) {
+      setSelectedId(existing.id)
+      return
+    }
+    const id = uid()
+    setState((s) =>
+      s.nodes.some((n) => n.data.defId === defId)
+        ? s
+        : { ...s, nodes: [...s.nodes, { id, data: brickFromDef(def) }] },
+    )
+    setSelectedId(id)
+  }, [])
 
-  const select = useCallback(
-    (id: string | null) => {
-      setNodes((ns) => ns.map((n) => (n.selected !== (n.id === id) ? { ...n, selected: n.id === id } : n)))
-    },
-    [setNodes],
-  )
-
-  const addBrick = useCallback(
-    (defId: string, position?: { x: number; y: number }) => {
-      const existing = nodes.find((n) => n.data.defId === defId)
-      if (existing) {
-        select(existing.id)
-        focusNode(existing.id)
-        return existing.id
-      }
-      const def = blockById(defId)
-      if (!def) return null
-      const id = uid()
-      const node: BrickNodeT = {
-        id,
-        type: 'brick',
-        position: position ?? freeSpot(def.domain),
-        data: brickFromDef(def),
-        selected: true,
-      }
-      setNodes((ns) => [...ns.map((n) => (n.selected ? { ...n, selected: false } : n)), node])
-      if (!position) focusNode(id)
-      return id
-    },
-    [nodes, freeSpot, select, setNodes, focusNode],
-  )
-
-  const addCustomBrick = useCallback(
-    (domain: DomainId, position?: { x: number; y: number }) => {
-      const id = uid()
-      const node: BrickNodeT = {
-        id,
-        type: 'brick',
-        position: position ?? freeSpot(domain),
-        selected: true,
-        data: {
-          title: 'Nouvelle brique',
-          domain,
-          level: 'facultatif',
-          note: '',
-          owner: '',
-          status: 'a-concevoir',
-          elements: [],
+  const addCustomBrick = useCallback((domain: DomainId) => {
+    const id = uid()
+    setState((s) => ({
+      ...s,
+      nodes: [
+        ...s.nodes,
+        {
+          id,
+          data: { title: 'Nouvelle brique', domain, level: 'facultatif', note: '', owner: '', status: 'a-concevoir', elements: [] },
         },
-      }
-      setNodes((ns) => [...ns.map((n) => (n.selected ? { ...n, selected: false } : n)), node])
-      if (!position) focusNode(id)
-    },
-    [freeSpot, setNodes, focusNode],
-  )
+      ],
+    }))
+    setSelectedId(id)
+  }, [])
 
   const updateBrick = useCallback(
     (id: string, patch: Partial<BrickData>) =>
-      setNodes((ns) => ns.map((n) => (n.id === id ? { ...n, data: { ...n.data, ...patch } } : n))),
-    [setNodes],
+      setState((s) => ({
+        ...s,
+        nodes: s.nodes.map((n) => (n.id === id ? { ...n, data: { ...n.data, ...patch } } : n)),
+      })),
+    [],
   )
 
-  const deleteBrick = useCallback(
-    (id: string) => {
-      setNodes((ns) => ns.filter((n) => n.id !== id))
-      setEdges((es) => es.filter((e) => e.source !== id && e.target !== id))
-    },
-    [setNodes, setEdges],
-  )
+  const removeBrick = useCallback((id: string) => {
+    setState((s) => ({ ...s, nodes: s.nodes.filter((n) => n.id !== id) }))
+    setSelectedId((cur) => (cur === id ? null : cur))
+  }, [])
 
-  const addTool = useCallback(
-    (nodeId: string, toolId: string) => {
-      setNodes((ns) =>
-        ns.map((n) => {
-          if (n.id !== nodeId) return n
-          const tool = blockById(n.data.defId)?.tools.find((tl) => tl.id === toolId)
-          if (!tool || n.data.elements.some((e) => e.id === toolId)) return n
-          return {
-            ...n,
-            data: {
-              ...n.data,
-              elements: [...n.data.elements, { id: tool.id, title: tool.title, desc: tool.desc, done: false }],
-            },
-          }
-        }),
-      )
-    },
-    [setNodes],
-  )
+  const addTool = useCallback((nodeId: string, toolId: string) => {
+    setState((s) => ({
+      ...s,
+      nodes: s.nodes.map((n) => {
+        if (n.id !== nodeId) return n
+        const tool = blockById(n.data.defId)?.tools.find((tl) => tl.id === toolId)
+        if (!tool || n.data.elements.some((e) => e.id === toolId)) return n
+        return {
+          ...n,
+          data: { ...n.data, elements: [...n.data.elements, { id: tool.id, title: tool.title, desc: tool.desc, done: false }] },
+        }
+      }),
+    }))
+  }, [])
 
-  const onConnect = useCallback(
-    (c: Connection) => {
-      if (c.source === c.target) return
-      setEdges((es) =>
-        es.some((e) => e.source === c.source && e.target === c.target)
-          ? es
-          : addEdge({ ...c, id: `e-${c.source}-${c.target}` }, es),
-      )
-    },
-    [setEdges],
-  )
+  const setRituals = useCallback((rituals: Ritual[]) => setState((s) => ({ ...s, rituals })), [])
+  const setJournal = useCallback((journal: JournalEntry[]) => setState((s) => ({ ...s, journal })), [])
 
   const runAction = useCallback(
     (a: SuggestionAction) => {
       if (a.type === 'add-brick') {
         addBrick(a.defId)
-        setToast('Brique ajoutée au canvas')
+        setToast('Brique ajoutée au système')
       } else if (a.type === 'add-tool') {
         addTool(a.nodeId, a.toolId)
         setToast('Outil ajouté à la brique')
       } else {
-        select(a.nodeId)
-        setView('canvas')
-        focusNode(a.nodeId)
+        setSelectedId(a.nodeId)
+        setView('studio')
       }
     },
-    [addBrick, addTool, select, focusNode],
+    [addBrick, addTool],
   )
 
-  const openBrick = useCallback(
-    (id: string) => {
-      select(id)
-      setView('canvas')
-      focusNode(id)
-    },
-    [select, focusNode],
-  )
+  const openBrick = useCallback((id: string) => {
+    setSelectedId(id)
+    setView('studio')
+  }, [])
+
+  /** Changement de phase. Avancer passe par une revue ; reculer est libre. */
+  const requestPhase = (target: Phase) => {
+    const order: Phase[] = ['design', 'build', 'run']
+    const cur = order.indexOf(state.phase)
+    const tgt = order.indexOf(target)
+    if (tgt === cur) return
+    if (tgt < cur) {
+      setState((s) => ({ ...s, phase: target }))
+      setToast(target === 'design' ? 'Design rouvert' : 'Retour en Build')
+      return
+    }
+    if (tgt - cur > 1) {
+      setToast('Validez d’abord le design pour passer en Build')
+      setGate('build')
+      return
+    }
+    setGate(target === 'build' ? 'build' : 'run')
+  }
+
+  const confirmGate = () => {
+    if (!gate) return
+    setState((s) =>
+      gate === 'build'
+        ? { ...s, phase: 'build', designValidatedAt: today() }
+        : { ...s, phase: 'run', runStartedAt: today() },
+    )
+    setCelebrate(gate)
+    setGate(null)
+    setView('studio')
+  }
 
   const newFrom = (kind: TemplateKind) => {
     setMenuOpen(false)
-    if (nodes.length && !window.confirm('Remplacer le système actuel ? Pensez à l’exporter avant.')) return
-    loadState({ ...buildTemplate(kind), name: meta.name, organisation: meta.organisation })
+    if (state.nodes.length && !window.confirm('Remplacer le système actuel ? Pensez à l’exporter avant.')) return
+    setState({ ...buildTemplate(kind), name: state.name, organisation: state.organisation })
+    setSelectedId(null)
   }
 
   const exportJson = () => {
     setMenuOpen(false)
-    download('systeme-innovation.json', JSON.stringify(state, null, 2), 'application/json')
+    download('im-studio-systeme.json', JSON.stringify(state, null, 2), 'application/json')
   }
 
   const importJson = async (file: File) => {
     try {
       const parsed = sanitize(JSON.parse(await file.text()))
       if (!parsed) throw new Error('format')
-      if (nodes.length && !window.confirm('Remplacer le système actuel par le fichier importé ?')) return
-      loadState(parsed)
+      if (state.nodes.length && !window.confirm('Remplacer le système actuel par le fichier importé ?')) return
+      setState(parsed)
+      setSelectedId(null)
       setToast('Système importé')
     } catch {
-      setToast("Fichier illisible : ce n'est pas un export de l'atelier")
+      setToast("Fichier illisible : ce n'est pas un export d'IM Studio")
     }
   }
 
   const TABS: [View, string][] = [
-    ['canvas', 'Canvas'],
+    ['studio', 'Studio'],
     ['assistant', 'Assistant'],
     ['conformite', 'Conformité ISO 56001'],
     ['presentation', 'Présentation'],
@@ -287,34 +216,31 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="topbar nokey">
+      <header className="topbar">
         <div className="brand">
-          <span className="logo" aria-hidden>◈</span>
+          <span className="logo" aria-hidden>IM</span>
           <div className="brand-fields">
-            <input
-              className="name-input"
-              aria-label="Nom du système"
-              value={meta.name}
-              onChange={(e) => setMeta((m) => ({ ...m, name: e.target.value }))}
-            />
-            <input
-              className="org-input"
-              aria-label="Organisation"
-              placeholder="Nom de l'entreprise"
-              value={meta.organisation}
-              onChange={(e) => setMeta((m) => ({ ...m, organisation: e.target.value }))}
-            />
+            <span className="product">IM Studio <em>Innovation Management Studio</em></span>
+            <div className="brand-inputs">
+              <input
+                className="name-input"
+                aria-label="Nom du système"
+                value={state.name}
+                onChange={(e) => setState((s) => ({ ...s, name: e.target.value }))}
+              />
+              <input
+                className="org-input"
+                aria-label="Organisation"
+                placeholder="Nom de l'entreprise"
+                value={state.organisation}
+                onChange={(e) => setState((s) => ({ ...s, organisation: e.target.value }))}
+              />
+            </div>
           </div>
         </div>
         <nav className="tabs" role="tablist">
           {TABS.map(([id, label]) => (
-            <button
-              key={id}
-              role="tab"
-              aria-selected={view === id}
-              className={view === id ? 'tab active' : 'tab'}
-              onClick={() => setView(id)}
-            >
+            <button key={id} role="tab" aria-selected={view === id} className={view === id ? 'tab active' : 'tab'} onClick={() => setView(id)}>
               {label}
             </button>
           ))}
@@ -336,9 +262,9 @@ export default function App() {
               <div className="menu-backdrop" onClick={() => setMenuOpen(false)} />
               <div className="menu" role="menu">
                 <div className="menu-title">Repartir d'un modèle</div>
+                <button role="menuitem" onClick={() => newFrom('vide')}>Système vide</button>
                 <button role="menuitem" onClick={() => newFrom('essentiel')}>Socle essentiel (14 briques)</button>
                 <button role="menuitem" onClick={() => newFrom('complet')}>Système complet ISO 56001</button>
-                <button role="menuitem" onClick={() => newFrom('vide')}>Canvas vide</button>
                 <div className="menu-sep" />
                 <button role="menuitem" onClick={exportJson}>Exporter (JSON)</button>
                 <button
@@ -367,35 +293,50 @@ export default function App() {
         </div>
       </header>
 
+      <PhaseBar state={state} requestPhase={requestPhase} />
+
       <main className="main">
-        {view === 'canvas' && (
-          <CanvasView
-            nodes={nodes}
-            edges={edges}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            onConnect={onConnect}
-            selectedId={selectedId}
-            onSelect={select}
+        {view === 'studio' && (
+          <StudioView
+            state={state}
+            selected={selected}
+            select={setSelectedId}
             addBrick={addBrick}
             addCustomBrick={addCustomBrick}
             updateBrick={updateBrick}
-            deleteBrick={deleteBrick}
+            removeBrick={removeBrick}
             addTool={addTool}
-            state={state}
+            setRituals={setRituals}
+            setJournal={setJournal}
             showPrompt={setPrompt}
+            requestPhase={requestPhase}
           />
         )}
-        {view === 'assistant' && (
-          <AssistantView state={state} runAction={runAction} showPrompt={setPrompt} />
-        )}
+        {view === 'assistant' && <AssistantView state={state} runAction={runAction} showPrompt={setPrompt} />}
         {view === 'conformite' && (
-          <ComplianceView state={state} openBrick={openBrick} addBrick={(id) => { addBrick(id); setToast('Brique ajoutée au canvas') }} />
+          <ComplianceView
+            state={state}
+            openBrick={openBrick}
+            addBrick={(id) => {
+              addBrick(id)
+              setToast('Brique ajoutée au système')
+            }}
+          />
         )}
         {view === 'presentation' && <PresentationView state={state} />}
       </main>
 
+      {gate && <GateModal kind={gate} state={state} onCancel={() => setGate(null)} onConfirm={confirmGate} addBrick={addBrick} />}
       {prompt !== null && <PromptModal text={prompt} onClose={closePrompt} />}
+      {celebrate && (
+        <div className="celebrate" role="status">
+          <div className="celebrate-card">
+            <span className="celebrate-icon" aria-hidden>{celebrate === 'build' ? '🏗️' : '🚀'}</span>
+            <strong>{celebrate === 'build' ? 'Design validé' : 'Système en service'}</strong>
+            <span>{celebrate === 'build' ? 'Place à la construction.' : 'Place au pilotage.'}</span>
+          </div>
+        </div>
+      )}
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   )
