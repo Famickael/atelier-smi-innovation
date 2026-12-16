@@ -122,7 +122,7 @@ export default function App() {
       <div className={`shell${locked ? ' blurred' : ''}`} aria-hidden={locked || undefined} {...(locked ? ({ inert: '' } as object) : {})}>
         <header className="topbar">
           <Logo />
-          <div className="titre-page"><p className="titre-veille">Études &amp; Innovation</p></div>
+          <div className="titre-page"><p className="titre-veille">Démarche Innovation</p></div>
           <nav className="spaces" aria-label="Espaces">
             {SPACES.map((x) => (
               <button key={x.id} className={`space-tab${space === x.id ? ' on' : ''}`} aria-current={space === x.id ? 'page' : undefined} data-tip={x.tip} data-more={TOPIC[x.id]} onClick={() => setSpace(x.id)}>
