@@ -1,3 +1,4 @@
+@font-face { font-family: "Montserrat"; src: url("./assets/Montserrat-latin.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
 :root {
   /* Charte reprise du design system de Sismo : marine, accent jaune, rose pour le focus. Toute couleur passe par ces variables. */
   --marine: #111156; --bleu: #282f69; --jaune: #ffd400; --jaune-survol: #ffe14d; --rose: #ff0451; --cyan: #4eb3c5;
@@ -422,3 +423,65 @@ span.tip-term:not(.gauge):not(.legend):not(.level-count):not(.save):not(.presenc
 }
 .fiche.fenetre:focus { outline: none; }
 .tete-etiquettes .pill.pjs-actif { background: var(--jaune); color: var(--marine); }
+
+/* ---------- Indicateurs à la place de la légende de Sismo : pictos colorés, valeur en %, détail au survol ---------- */
+.legende { display: flex; gap: .35rem; align-items: center; margin: 0 0 0 auto; padding: 0; list-style: none; flex: 0 0 auto; }
+.legende li { display: flex; align-items: center; gap: .3rem; padding: .35rem .45rem; border-radius: 6px; cursor: help; white-space: nowrap; color: var(--ic, var(--marine)); }
+.legende li:hover, .legende li:focus-visible { background: #ecedf3; }
+.legende .conf { --ic: var(--marine); }
+.leg-val { font-size: .8rem; font-weight: 700; color: var(--marine); font-variant-numeric: tabular-nums; }
+.legende + .session { margin-left: 0; }
+.tip-title { display: block; margin-bottom: .25rem; color: var(--jaune); font-family: var(--font-titre); font-weight: 700; }
+
+/* Détail des indicateurs, en relief au bas de l'espace Système */
+.shell { position: relative; }
+.gauges.dock { position: absolute; z-index: 15; left: 334px; right: 56px; bottom: 12px; padding: 10px 20px 12px; gap: 8px 22px; border: 0; background: var(--panel); border-radius: var(--radius) var(--radius) var(--radius-fort) var(--radius); box-shadow: var(--ombre); }
+.gauges.dock .gauge { flex: 1 1 110px; }
+.gauges.dock .g-label .icon { color: var(--ic); }
+.studio .center { padding-bottom: 120px; }
+
+/* Questions du nouvel élément */
+button.art { cursor: pointer; font-size: var(--t-small); }
+.art.off { background: transparent; color: var(--muted); border-style: dashed; font-weight: 400; text-decoration: line-through; }
+.q-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.q-el { font-family: var(--font-titre); font-weight: 700; color: var(--marine); overflow-wrap: anywhere; }
+.q-count { font-size: var(--t-meta); color: var(--muted); white-space: nowrap; }
+.q-bar { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--marine) 10%, white); overflow: hidden; }
+.q-bar i { display: block; height: 100%; background: var(--marine); border-radius: 4px; transition: width .2s; }
+.q-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.q-choice { text-align: left; border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius) var(--radius) var(--radius-moyen) var(--radius); padding: 9px 12px; display: flex; flex-direction: column; gap: 2px; font-size: var(--t-small); }
+.q-choice b { font-family: var(--font-titre); color: var(--marine); }
+.q-choice small { color: var(--muted); font-size: var(--t-meta); }
+.q-choice:hover { background: var(--bg-2); }
+.q-choice.on { border-color: var(--marine); box-shadow: 0 0 0 3px var(--jaune); }
+.modal-actions { flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { .q-bar i { transition: none; } }
+
+@media (max-width: 1280px) { .legende { gap: .1rem; } .legende li { padding: .3rem .3rem; } }
+@media (max-width: 1100px) { .legende { margin-left: auto; } }
+@media (max-width: 900px) {
+  .legende { order: 4; flex: 1 1 100%; justify-content: space-between; margin: 0; }
+  .topbar { order: 1; } .main { order: 3; }
+  .gauges.dock { position: static; order: 2; border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--line); padding: 12px; }
+  .studio .center { padding-bottom: 40px; }
+  .q-choices { grid-template-columns: 1fr; }
+}
+
+/* Ajustements : en-tête dense, détail des indicateurs, message d'action */
+.topbar { gap: 1rem; }
+.spaces { flex: 0 0 auto; }
+.gauges.dock .gauge { grid-template-columns: 1fr auto; flex: 1 1 0; min-width: 0; }
+.gauges.dock .gauge.conf { flex: 1.7 1 0; }
+.gauges.dock .g-label { overflow: hidden; text-overflow: ellipsis; }
+.gauges.dock .legend { flex: 0 0 auto; }
+.toast { bottom: 96px; }
+@media (max-width: 1600px) { .save-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .o-nb { display: none; } }
+@media (max-width: 1360px) {
+  .topbar { flex-wrap: wrap; height: auto; min-height: var(--entete-h); row-gap: .35rem; padding-bottom: .5rem; }
+  .spaces { order: 3; flex: 1 1 100%; overflow-x: auto; scrollbar-width: none; margin-left: 0; }
+  .legende { margin-left: auto; }
+}
+@media (max-width: 900px) { .spaces { order: 3; } .legende { order: 4; margin: 0; } .gauges.dock .gauge { flex: 1 1 40%; } .gauges.dock .gauge.conf { flex-basis: 100%; } .toast { bottom: 20px; } }
+.gauges.dock .gauge, .gauges.dock .gauge.conf { flex: 1 1 auto; } .gauges.dock .g-label { overflow: visible; }
+@media (max-width: 900px) { .gauges.dock .gauge { flex: 1 1 40%; } .gauges.dock .gauge.conf { flex-basis: 100%; } }
+.session { flex: 0 1 auto; min-width: 0; } .save { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

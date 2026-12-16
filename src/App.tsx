@@ -99,7 +99,7 @@ export default function App() {
   }
 
   const saveLabel: Record<SaveState, string> = {
-    local: save.at ? `Enregistré à ${hhmm(save.at)}` : 'Enregistrement automatique',
+    local: save.at ? `Enregistré à ${hhmm(save.at)}` : 'Enregistrement auto',
     loading: 'Chargement…',
     saving: 'Enregistrement…',
     saved: save.at ? `Enregistré à ${hhmm(save.at)}` : 'Enregistré',
@@ -115,7 +115,7 @@ export default function App() {
     error: 'La dernière modification n’a pas pu être enregistrée. Une nouvelle tentative est effectuée automatiquement.',
   }
 
-  const gaugeTip = (i: (typeof inds)[number]) => `${i.title}. ${i.plain}\n\nRéel ${i.real} %, projection ${i.projection} %.\n${DEF.reel}\n${DEF.projection}\n${DEF.indicateur}`
+  const gaugeTip = (i: (typeof inds)[number]) => `${i.plain}\n\nRéel ${i.real} %, projection ${i.projection} %.\n${DEF.reel}\n${DEF.projection}\n${DEF.indicateur}`
 
   return (
     <div className="app">
@@ -131,6 +131,16 @@ export default function App() {
             ))}
             <button className="o-aide" aria-label="Plus d'information sur cet espace" data-tip="Définition détaillée de l'espace affiché." onClick={() => openInfo(TOPIC[space])}>?</button>
           </nav>
+          <ul className="legende" aria-label="Indicateurs">
+            <li className="leg conf" tabIndex={0} data-tip-title="Couverture ISO 56001" data-tip={`${DEF.couverture}\n\nRéel ${cov.pctDeployed} %, projection ${cov.pctCovered} %.\n${DEF.reel}\n${DEF.projection}`}>
+              <Icon name="couverture" size={16} /><span className="leg-val">{cov.pctDeployed} %</span><span className="lecteur">Couverture ISO 56001</span>
+            </li>
+            {inds.map((i) => (
+              <li key={i.id} className={`leg ind-${i.id}`} tabIndex={0} data-tip-title={i.title} data-tip={gaugeTip(i)}>
+                <Icon name={i.id} size={16} /><span className="leg-val">{i.real} %</span><span className="lecteur">{i.title}</span>
+              </li>
+            ))}
+          </ul>
           <div className="session">
             {others.length > 0 && (
               <Tip className="presence" text={`Également connecté en ce moment : ${others.join(', ')}. Les modifications apparaissent en temps réel.`}>
@@ -139,7 +149,7 @@ export default function App() {
             )}
             <Tip className={`save save-${save.state}`} text={saveTip[save.state]}>
               <span role="status" aria-live="polite">
-                {save.state === 'saved' || save.state === 'local' ? <Icon name="check" size={14} /> : <i className="save-dot" />} {saveLabel[save.state]}
+                {save.state === 'saved' || save.state === 'local' ? <Icon name="check" size={14} /> : <i className="save-dot" />} {(save.state === 'saved' || save.state === 'local') && save.at ? <><span className="save-long">Enregistré à </span>{hhmm(save.at)}</> : saveLabel[save.state]}
               </span>
             </Tip>
             {session && (
@@ -151,10 +161,15 @@ export default function App() {
           </div>
         </header>
 
+        <main className="main">
+          {space === 'systeme' && <StudioView sys={sys} update={update} notify={notify} />}
+          {space === 'processus' && <ProcessView sys={sys} update={update} openProjects={() => setSpace('projets')} notify={notify} />}
+          {space === 'projets' && <ProjectsView sys={sys} update={update} notify={notify} />}
+        </main>
         {space === 'systeme' && (
-          <div className="gauges" role="group" aria-label="Indicateurs">
+          <div className="gauges dock" role="group" aria-label="Indicateurs, réel et projection">
             <Tip className="gauge conf" text={`${DEF.couverture}\n\nPremier chiffre : réel. Second chiffre : projection.\n${DEF.reel}\n${DEF.projection}`}>
-              <span className="g-label">Couverture ISO 56001</span>
+              <span className="g-label"><Icon name="couverture" size={13} /> Couverture ISO 56001</span>
               <span className="g-val">{cov.pctDeployed} % <small>/ {cov.pctCovered} %</small></span>
               <span className="g-bar"><b style={{ width: `${cov.pctCovered}%` }} /><i style={{ width: `${cov.pctDeployed}%` }} /></span>
             </Tip>
@@ -172,11 +187,6 @@ export default function App() {
           </div>
         )}
 
-        <main className="main">
-          {space === 'systeme' && <StudioView sys={sys} update={update} notify={notify} />}
-          {space === 'processus' && <ProcessView sys={sys} update={update} openProjects={() => setSpace('projets')} notify={notify} />}
-          {space === 'projets' && <ProjectsView sys={sys} update={update} notify={notify} />}
-        </main>
       </div>
       {locked && <Login />}
       {toast && <div className="toast" role="status">{toast}</div>}

@@ -15,7 +15,7 @@ export const DEF = {
   exigence: 'Exigence : besoin ou attente formulé, implicite ou imposé. Ici, chaque disposition de l’ISO 56001 à laquelle l’organisme doit répondre.',
   preuves: 'Points de contrôle : dispositions sur lesquelles l’organisme doit pouvoir se justifier lors d’un audit.',
   documented:
-    'Information documentée : information formalisée sur un support, que l’organisme tient à jour (document) ou conserve comme preuve (enregistrement). La norme l’impose au titre de cette exigence.',
+    'Information formalisée sur un support, que l’organisme tient à jour (document) ou conserve comme preuve (enregistrement). La norme l’impose au titre de cette exigence.',
   couverture:
     'Part des 43 exigences (articles 4 à 10) auxquelles au moins un élément du système est rattaché. Suivi déclaratif : il ne vaut pas constat de conformité.',
   indicateur: 'Indicateur propre à l’outil, à pondération indicative, sans valeur normative.',

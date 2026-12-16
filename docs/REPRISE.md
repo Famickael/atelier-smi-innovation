@@ -31,3 +31,11 @@
 - Projection des indicateurs en aplat lavande (plus de hachures, conformément à la charte).
 - Maquettes Figma : fichier « EI Studio » (pages Logo et Écrans, variables de couleur), dans l'espace Figma du propriétaire.
 - Vérifié : types, 11 tests, parcours navigateur 1440 et 390 px, 0 erreur console. Non vérifié : lien publié, tactile réel, lecteur d'écran, tout ce qui touche à la base partagée.
+
+## Lot du 17/12/2026 : survols, indicateurs, partage, questions
+
+- Bulles : délai de 1,2 s au survol (immédiat au clavier et au toucher), sans répétition du libellé survolé (`sansTitre` dans `Tip.tsx`), titre jaune facultatif (`data-tip-title`).
+- Indicateurs : cinq pictos colorés avec le réel en %, dans l'en-tête, sur les trois onglets, explication au survol. Sur l'espace Système, le détail (barres, réel et projection) est en relief au bas de l'écran.
+- Favicon, icônes d'application, manifeste et image de partage dans `public/` (générés par script à partir du symbole ; l'adresse de l'image de partage dans `index.html` est à mettre à jour si le dépôt est renommé).
+- Police de titre Montserrat embarquée (`src/assets`, licence OFL).
+- Nouvel élément : après la saisie libre, questions facultatives (statut, responsabilité, ressources, documentation, mesure, revue ; chapitre concerné si aucun rattachement n'est reconnu). Le rattachement proposé reste un lexique, sans IA.

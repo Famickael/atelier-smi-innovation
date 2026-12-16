@@ -38,8 +38,8 @@ export default function StudioView({ sys, update, notify }: Props) {
     patch(id, { clauses: [...el.clauses, clause].sort(byClause) })
     notify(`« ${el.title} » rattaché à l'article ${clause}`)
   }
-  const create = (title: string, description: string, clauses: string[]) => {
-    const el = newElement(title, description, clauses)
+  const create = (title: string, description: string, clauses: string[], extra: Partial<SysElement> = {}) => {
+    const el = { ...newElement(title, description, clauses), ...extra }
     update((s) => ({ ...s, elements: [...s.elements, el] }))
     setSelectedId(el.id)
     setOpen((o) => new Set([...o, ...clauses]))
@@ -227,8 +227,8 @@ export default function StudioView({ sys, update, notify }: Props) {
         <NewElementBox
           draft={draft}
           setDraft={setDraft}
-          create={(t, d, cl) => {
-            create(t, d, cl)
+          create={(t, d, cl, extra) => {
+            create(t, d, cl, extra)
             setDraft(null)
             setListOpen(false)
           }}
@@ -256,57 +256,124 @@ function useTrap(ref: React.RefObject<HTMLElement>, onEscape: () => void) {
   }, [ref, onEscape])
 }
 
-/** Saisie libre d'un nouvel élément. La première ligne devient son nom. */
-function NewElementBox({ draft, setDraft, create }: { draft: Draft; setDraft: (d: Draft | null) => void; create: (title: string, desc: string, clauses: string[]) => void }) {
+type Extra = Partial<Pick<SysElement, 'status' | 'owner' | 'doc' | 'resources' | 'measure' | 'review'>>
+const QUESTIONS: { key: 'status' | 'owner' | 'resources' | 'doc' | 'measure' | 'review'; q: string; help: string }[] = [
+  { key: 'status', q: 'Où en est cet élément aujourd’hui ?', help: 'Seul un élément déployé est pris en compte dans le réel ; les autres statuts alimentent la projection.' },
+  { key: 'owner', q: 'Qui en a la responsabilité, et qui décide ?', help: 'Fonction responsable, délégations, instance de décision.' },
+  { key: 'resources', q: 'Sur quelles ressources repose-t-il ?', help: 'Personnes, temps, budget, connaissances, outils.' },
+  { key: 'doc', q: 'Où est-il décrit, et où ses traces sont-elles conservées ?', help: 'Emplacement de la procédure et des enregistrements.' },
+  { key: 'measure', q: 'À quoi constate-t-on qu’il fonctionne ?', help: 'Indicateur, critère ou constat attendu.' },
+  { key: 'review', q: 'Quand, et par quelle instance, est-il réexaminé ?', help: 'Fréquence de revue, remontée en revue de direction.' },
+]
+
+/**
+ * Nouvel élément : une saisie libre (la première ligne devient l'intitulé), puis des questions
+ * facultatives qui remplissent la fiche. Le rattachement proposé repose sur un lexique, sans IA.
+ */
+function NewElementBox({ draft, setDraft, create }: { draft: Draft; setDraft: (d: Draft | null) => void; create: (title: string, desc: string, clauses: string[], extra?: Extra) => void }) {
   const ref = useRef<HTMLFormElement>(null)
   useTrap(ref, () => setDraft(null))
   useEffect(() => () => { if (!document.querySelector('.fiche')) document.getElementById('add-element')?.focus() }, [])
+  const [step, setStep] = useState(0)
+  const [picked, setPicked] = useState<string[] | null>(null)
+  const [chapter, setChapter] = useState<string | null>(null)
+  const [extra, setExtra] = useState<Extra>({})
   const lines = draft.text.split('\n')
   const title = lines[0].trim()
   const desc = lines.slice(1).join('\n').trim()
   const proposed = useMemo(() => (draft.auto ? suggestClauses(draft.text) : draft.clauses), [draft])
+  const clauses = picked ?? proposed
+  const togglePick = (id: string) => setPicked((clauses.includes(id) ? clauses.filter((x) => x !== id) : [...clauses, id]).sort(byClause))
+  // sans rattachement reconnu, la première question porte sur le chapitre concerné
+  const askChapter = proposed.length === 0
+  const total = QUESTIONS.length + (askChapter ? 1 : 0)
+  const qi = step - 1 - (askChapter ? 1 : 0)
+  const question = step > 0 && qi >= 0 ? QUESTIONS[qi] : null
+  const finish = () => { if (title) create(title, desc, clauses, extra) }
+  const docRequired = clauses.filter((id) => CLAUSES.find((c) => c.id === id)?.documented)
+  useEffect(() => { ref.current?.querySelector<HTMLElement>('.q-focus')?.focus() }, [step])
+
   return (
     <div className="modal-backdrop">
-      <form
-        ref={ref}
-        className="modal newel"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Nouvel élément"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (title) create(title, desc, proposed)
-        }}
-      >
-        <h3>Nouvel élément du système</h3>
-        <label className="field">
-          <span>Saisie libre. La première ligne constitue l'intitulé de l'élément, la suite sa description.</span>
-          <textarea
-            className="textarea"
-            rows={5}
-            autoFocus
-            value={draft.text}
-            placeholder={'Outil de veille\nSurveille les tendances de nos métiers et alimente le comité innovation.'}
-            onChange={(e) => setDraft({ ...draft, text: e.target.value })}
-          />
-        </label>
-        <div className="newel-prop" aria-live="polite">
-          {proposed.length > 0 ? (
-            <>
-              <strong>{draft.auto ? 'Rattachement proposé' : 'Rattaché à'}</strong>
-              {proposed.map((id) => {
-                const c = CLAUSES.find((x) => x.id === id)!
-                return <span key={id} className="art">{id} {c.title}</span>
-              })}
-            </>
-          ) : (
-            <span className="hint">{title ? 'Aucune exigence identifiée : le rattachement se fera depuis la fiche ou par glisser-déposer.' : 'Les exigences concernées seront proposées au fil de la saisie.'}</span>
-          )}
-        </div>
-        <div className="modal-actions">
-          <button type="button" className="btn" onClick={() => setDraft(null)}>Annuler</button>
-          <button type="submit" className="btn primary" disabled={!title}>Créer la fiche</button>
-        </div>
+      <form ref={ref} className="modal newel" role="dialog" aria-modal="true" aria-label="Nouvel élément" onSubmit={(e) => { e.preventDefault(); if (!title) return; if (step < total) setStep(step + 1); else finish() }}>
+        {step === 0 ? (
+          <>
+            <h3>Nouvel élément du système</h3>
+            <label className="field">
+              <span>Saisie libre. La première ligne constitue l'intitulé de l'élément, la suite sa description.</span>
+              <textarea className="textarea" rows={5} autoFocus value={draft.text} placeholder={'Outil de veille\nSurveille les tendances de nos métiers et alimente le comité innovation.'} onChange={(e) => { setPicked(null); setDraft({ ...draft, text: e.target.value }) }} />
+            </label>
+            <div className="newel-prop" aria-live="polite">
+              {clauses.length > 0 || proposed.length > 0 ? (
+                <>
+                  <strong data-tip="Proposition fondée sur les mots de la saisie, à ajuster. Un clic retire ou rétablit une exigence.">{draft.auto ? 'Rattachement proposé' : 'Rattaché à'}</strong>
+                  {[...new Set([...proposed, ...clauses])].sort(byClause).map((id) => {
+                    const c = CLAUSES.find((x) => x.id === id)!
+                    return <button type="button" key={id} className={`art${clauses.includes(id) ? '' : ' off'}`} aria-pressed={clauses.includes(id)} onClick={() => togglePick(id)}>{id} {c.title}</button>
+                  })}
+                </>
+              ) : (
+                <span className="hint">{title ? 'Aucune exigence reconnue dans la saisie : la question suivante permet de situer l’élément.' : 'Les exigences concernées seront proposées au fil de la saisie.'}</span>
+              )}
+            </div>
+            <p className="hint">Quelques questions permettent ensuite de compléter la fiche. Chacune peut être passée.</p>
+            <div className="modal-actions">
+              <button type="button" className="btn" onClick={() => setDraft(null)}>Annuler</button>
+              <button type="button" className="btn" disabled={!title} onClick={finish}>Créer sans questions</button>
+              <button type="submit" className="btn primary" disabled={!title}>Continuer</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="q-head">
+              <span className="q-el">{title}</span>
+              <span className="q-count">Question {step} sur {total}</span>
+            </div>
+            <div className="q-bar" aria-hidden="true"><i style={{ width: `${(step / total) * 100}%` }} /></div>
+            {!question ? (
+              <>
+                <h3>À quoi contribue-t-il avant tout ?</h3>
+                <div className="q-choices">
+                  {DOMAINS.map((d, i) => (
+                    <button type="button" key={d.id} className={`q-choice${chapter === d.id ? ' on' : ''}${i === 0 ? ' q-focus' : ''}`} aria-pressed={chapter === d.id} onClick={() => setChapter(d.id)}>
+                      <b>{d.clause}</b> {d.title}<small>{d.question}</small>
+                    </button>
+                  ))}
+                </div>
+                {chapter && (
+                  <div className="newel-prop">
+                    <strong>Exigences concernées</strong>
+                    {CLAUSES.filter((c) => c.domain === chapter).map((c) => (
+                      <button type="button" key={c.id} className={`art${clauses.includes(c.id) ? '' : ' off'}`} aria-pressed={clauses.includes(c.id)} onClick={() => togglePick(c.id)}>{c.id} {c.title}</button>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : question.key === 'status' ? (
+              <>
+                <h3>{question.q}</h3>
+                <div className="q-choices">
+                  {EL_STATUSES.map((st, i) => (
+                    <button type="button" key={st} className={`q-choice${(extra.status ?? 'envisage') === st ? ' on' : ''}${i === 0 ? ' q-focus' : ''}`} aria-pressed={(extra.status ?? 'envisage') === st} onClick={() => setExtra({ ...extra, status: st })}>
+                      <b>{EL_STATUS_LABEL[st]}</b><small>{STATUS_DEF[st]}</small>
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <label className="field">
+                <h3>{question.q}</h3>
+                <textarea className="textarea q-focus" rows={3} value={extra[question.key] ?? ''} placeholder={question.help} onChange={(e) => setExtra({ ...extra, [question.key]: e.target.value })} />
+                {question.key === 'doc' && docRequired.length > 0 && <span className="hint">La norme exige une information documentée pour {docRequired.length > 1 ? 'les articles' : 'l’article'} {docRequired.join(', ')}.</span>}
+              </label>
+            )}
+            <div className="modal-actions">
+              <button type="button" className="btn" onClick={() => setStep(step - 1)}>Retour</button>
+              <button type="button" className="btn" onClick={finish}>Créer la fiche maintenant</button>
+              <button type="submit" className="btn primary">{step < total ? 'Suivant' : 'Créer la fiche'}</button>
+            </div>
+          </>
+        )}
       </form>
     </div>
   )

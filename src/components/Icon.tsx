@@ -4,6 +4,7 @@ const PATHS: Record<string, string[]> = {
   vitesse: ['M4 6l7 6-7 6V6z', 'M13 6l7 6-7 6V6z'],
   valeur: ['M6 4h12l3 5-9 11L3 9l3-5z', 'M3 9h18', 'M9 4l3 5 3-5'],
   resilience: ['M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6l8-3z'],
+  couverture: ['M4 5h16v14H4z', 'M8 10l2.5 2.5L16 8', 'M8 15h8'],
   close: ['M6 6l12 12', 'M18 6L6 18'],
   down: ['M6 9l6 6 6-6'],
   left: ['M15 5l-7 7 7 7'],
