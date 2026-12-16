@@ -425,7 +425,7 @@ const RAW: Omit<BlockDef, 'cost' | 'impact'>[] = [
     why: 'Un regard impartial détecte ce que l’habitude ne voit plus.',
     tools: [
       t('programme-audit', "Programme d'audit", 'Quoi, quand, par qui.'),
-      t('grille-audit', "Grille d'audit", 'Questions par article de la norme. Le suivi de couverture d’IM Studio peut servir de base.'),
+      t('grille-audit', "Grille d'audit", 'Questions par article de la norme. Le suivi de couverture d’EI Studio peut servir de base.'),
     ],
   },
   {

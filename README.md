@@ -1,43 +1,33 @@
-# IM Studio
+# EI Studio
 
-**Innovation Management Studio** : concevoir, construire et faire tourner un **système de management de l'innovation** (SMI), aligné sur la structure de l'ISO 56001:2024.
+Outil de travail de l'équipe Études & Innovation pour concevoir et piloter un système de management de l'innovation selon l'ISO 56001:2024. Trois espaces :
 
-Outil personnel, de niveau stratégique : on y décrit les briques du système (politique, stratégie, portefeuille, processus, etc.), pas les projets eux-mêmes.
+1. **Système de management de l'innovation** : les chapitres 4 à 10 et leurs 43 exigences au centre ; à gauche, les éléments du système créés librement (« + Nouvel élément »), rattachés aux exigences ; une fiche par élément (statut Envisagé, En conception, En déploiement, Déployé ; rôles, informations documentées, ressources, surveillance, revue) ; couverture et quatre indicateurs en projection et en réel.
+2. **Management de l'innovation** : définition du processus d'innovation, sur les cinq étapes de la partie Réalisation (art. 8.3.2 à 8.3.6) : finalité, activités, livrables, critères de passage, instance de décision, méthodes et outils.
+3. **Projets d'innovation** : portefeuille positionné sur les étapes du processus, avec catégorie, niveau de maturité sociétale (SRL, d'après l'échelle d'Innovation Fund Denmark, reformulée) et fiche projet.
 
-## Ce que fait l'outil
+Des infobulles donnent définitions et repères au survol. Chaque modification est enregistrée automatiquement (indicateur en haut à droite).
 
-- **Studio** : à gauche, le catalogue des briques qui restent à ajouter, rangé en onglets par niveau. Au centre, votre système : cinq niveaux (cap stratégique, choix et organisation, moyens, de l'idée au déploiement, pilotage et progrès) qui ne contiennent que les briques ajoutées.
-- **Questionnaire à l'ajout** : chaque brique piochée ou déposée ouvre quelques questions pour décrire comment elle existe dans l'entreprise (état, deux questions propres à la brique, responsable, échéance, outils déjà en place).
-- **Trois états par brique** : à faire, en cours, en run.
-- **Indicateurs** (idées, vitesse, valeur, résilience, couverture ISO 56001) : la projection apparaît en hachuré dès l'ajout d'une brique ; le réel passe en couleur quand la brique est en run.
-- **Faiblesses du système** : niveaux vides, exigences non couvertes, incohérences entre briques.
-- **Couverture ISO 56001** : les 43 articles et sous-articles 4 à 10, export Markdown, impression. C'est un auto-positionnement, pas une déclaration de conformité.
-- **Présentation** : diaporama du système par niveau, feuille de route, version direction ou grand public.
-
-Aucun appel à une API ni à une IA. Les données restent dans le navigateur (stockage local) et s'enregistrent dans un fichier.
+Les exigences et définitions sont des reformulations de travail : elles ne se substituent ni au texte de la norme ni à un audit.
 
 ## Développement
 
-```bash
+```
 npm install
 npm run dev      # serveur local
-npm test         # tests unitaires (Vitest)
-npm run build    # produit dist/index.html, fichier unique et autonome
+npm test         # tests unitaires
+npm run build    # dist/index.html, fichier unique
 ```
 
-Pile : React 18, TypeScript, Vite.
+Pile : React 18, TypeScript, Vite, build mono-fichier. La page publiée est la branche `gh-pages` (copie de `dist/index.html`).
 
-- `src/data/clauses.ts` : structure de la norme, niveaux du système, attendus et points de contrôle reformulés.
-- `src/data/blocks.ts` : catalogue des briques et de leurs outils types.
-- `src/data/impacts.ts` : effort et contribution de chaque brique aux quatre indicateurs.
-- `src/data/questions.ts` : questions posées à l'ajout de chaque brique.
-- `src/data/logic.ts` : modèles, couverture, indicateurs, faiblesses, prompts.
-- `src/components/` : vues.
+## Partage en temps réel (facultatif)
 
-La branche `gh-pages` contient le fichier construit, servi par GitHub Pages.
+Sans configuration, l'outil enregistre sur l'appareil. Pour la connexion et le travail à plusieurs en temps réel :
 
-## Avertissements
+1. Créer un projet Supabase et y exécuter `supabase/schema.sql`.
+2. Dans Authentication, laisser « Confirm email » activé et ajouter l'adresse du site aux URL de redirection.
+3. Inscrire la première adresse autorisée dans la table `members` (les suivantes s'ajoutent depuis le menu Compte).
+4. Renseigner l'URL et la clé publique du projet dans `src/config.ts`, puis reconstruire.
 
-Les attendus et points de contrôle sont des reformulations de travail. Ils ne remplacent ni le texte de l'ISO 56001:2024, à se procurer auprès de l'AFNOR ou de l'ISO, ni un audit. Le texte de la norme n'est pas reproduit dans ce dépôt.
-
-Les quatre indicateurs s'inspirent du mécanisme du jeu « L'Année de l'Innovation® » (Innovation Way). Les valeurs d'effort et d'impact attribuées aux briques sont des estimations propres à IM Studio ; aucun contenu du jeu n'est reproduit.
+Voir `docs/REPRISE.md` pour l'état du projet et les décisions.

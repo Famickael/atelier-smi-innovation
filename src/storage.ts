@@ -1,134 +1,130 @@
-import type { SystemState } from './data/types'
-import { DOMAINS } from './data/clauses'
 import { blockById } from './data/blocks'
-import { emptyState } from './data/logic'
+import { CLAUSES } from './data/clauses'
+import { CATEGORIES, PJ_STATUSES, STAGES, type PjStatus, type Project, type StageDef } from './data/process'
+import { EL_STATUSES, emptySystem, uid, type ElStatus, type SysElement, type SystemV3 } from './data/model'
 
-const KEY = 'im-studio:v2'
-const OLD_KEY = 'atelier-smi:v1'
+const KEY = 'ei-studio:v1'
+const PREV_KEY = 'im-studio:v3'
+const OLD_KEY = 'im-studio:v2'
+const str = (v: unknown, d = '') => (typeof v === 'string' ? v : d)
+const CLAUSE_IDS = new Set(CLAUSES.map((c) => c.id))
 
-export function saveLocal(state: SystemState) {
+export function saveLocal(sys: SystemV3) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(state))
+    localStorage.setItem(KEY, JSON.stringify(sys))
+    return true
   } catch {
-    /* stockage indisponible : l'export JSON reste possible */
+    return false
   }
 }
 
-export function loadLocal(): SystemState | null {
+export function loadLocal(): SystemV3 | null {
   try {
-    const raw = localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY)
-    return raw ? sanitize(JSON.parse(raw)) : null
+    const raw = localStorage.getItem(KEY) ?? localStorage.getItem(PREV_KEY)
+    if (raw) return sanitize(JSON.parse(raw))
+    const old = localStorage.getItem(OLD_KEY)
+    return old ? migrateV2(JSON.parse(old)) : null
   } catch {
     return null
   }
 }
 
-const STATUSES = ['a-concevoir', 'en-cours', 'en-place']
-const LEVELS = ['exige', 'recommande', 'facultatif']
-const PHASES = ['design', 'build', 'run']
-const HEALTHS = ['ok', 'surveiller', 'defaut']
-const KINDS = ['amelioration', 'non-conformite', 'decision']
-const str = (v: unknown, d = '') => (typeof v === 'string' ? v : d)
-const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v)
-type N = SystemState['nodes'][number]['data']
-
-/** Valide et normalise un fichier importé (versions 1 et 2). Renvoie null s'il est inutilisable. */
-export function sanitize(input: unknown): SystemState | null {
+/** Remet un contenu reçu (stockage local ou serveur) dans une forme sûre. */
+export function sanitize(input: unknown): SystemV3 | null {
   if (!input || typeof input !== 'object') return null
   const s = input as Record<string, unknown>
-  if (!Array.isArray(s.nodes)) return null
-  const domainIds = DOMAINS.map((d) => d.id as string)
-  const nodes: SystemState['nodes'] = []
+  if (!Array.isArray(s.elements)) return Array.isArray(s.nodes) ? migrateV2(s) : null
+  const base = emptySystem()
   const seen = new Set<string>()
-  const seenDef = new Set<string>()
-  for (const raw of s.nodes as unknown[]) {
+  const elements: SysElement[] = []
+  for (const raw of s.elements as unknown[]) {
     if (!raw || typeof raw !== 'object') continue
-    const n = raw as Record<string, unknown>
-    const d = (n.data ?? {}) as Record<string, unknown>
-    const id = str(n.id)
+    const e = raw as Record<string, unknown>
+    const id = str(e.id)
     if (!id || seen.has(id)) continue
-    const def = blockById(typeof d.defId === 'string' ? d.defId : undefined)
-    // Une brique de la bibliothèque n'existe qu'une fois dans le système.
-    if (def && seenDef.has(def.id)) continue
     seen.add(id)
-    if (def) seenDef.add(def.id)
-    const elSeen = new Set<string>()
-    let level = LEVELS.includes(str(d.level)) ? str(d.level) : 'facultatif'
-    // Une brique libre ne peut pas se dire exigée par la norme.
-    if (def) level = def.level
-    else if (level === 'exige') level = 'recommande'
-    nodes.push({
+    elements.push({
       id,
-      data: {
-        defId: def?.id,
-        title: str(d.title, def?.title ?? 'Brique'),
-        domain: (def ? def.domain : domainIds.includes(str(d.domain)) ? d.domain : 'contexte') as N['domain'],
-        level: level as N['level'],
-        note: str(d.note),
-        owner: str(d.owner),
-        status: (STATUSES.includes(str(d.status)) ? d.status : 'a-concevoir') as N['status'],
-        answers: Array.isArray(d.answers) && d.answers.some((a) => typeof a === 'string' && a.trim()) ? (d.answers as unknown[]).slice(0, 4).map((a) => str(a)) : undefined,
-        due: isDate(d.due) ? d.due.slice(0, 10) : undefined,
-        health: HEALTHS.includes(str(d.health)) ? (d.health as N['health']) : undefined,
-        elements: Array.isArray(d.elements)
-          ? (d.elements as Record<string, unknown>[])
-              .filter((e) => e && typeof e === 'object' && typeof e.id === 'string' && !elSeen.has(e.id) && !!elSeen.add(e.id))
-              .map((e) => ({
-                id: e.id as string,
-                title: str(e.title, 'Élément'),
-                desc: typeof e.desc === 'string' ? e.desc : undefined,
-                done: e.done === true,
-                custom: e.custom === true,
-              }))
-          : [],
-      },
+      title: str(e.title, 'Élément'),
+      description: str(e.description),
+      clauses: Array.isArray(e.clauses) ? [...new Set((e.clauses as unknown[]).filter((c): c is string => typeof c === 'string' && CLAUSE_IDS.has(c)))] : [],
+      status: (EL_STATUSES.includes(e.status as ElStatus) ? e.status : 'envisage') as ElStatus,
+      owner: str(e.owner),
+      doc: str(e.doc),
+      resources: str(e.resources),
+      measure: str(e.measure),
+      review: str(e.review),
     })
   }
-  if ((s.nodes as unknown[]).length > 0 && nodes.length === 0) return null
-
-  const base = emptyState()
-  const rituals = Array.isArray(s.rituals)
-    ? (s.rituals as Record<string, unknown>[])
-        .filter((r) => r && typeof r === 'object' && typeof r.id === 'string' && typeof r.title === 'string')
-        .map((r) => ({
-          id: r.id as string,
-          title: r.title as string,
-          every: Number.isFinite(r.every) && (r.every as number) > 0 ? Math.round(r.every as number) : 12,
-          last: isDate(r.last) ? r.last.slice(0, 10) : undefined,
-        }))
-    : []
-  const journal = Array.isArray(s.journal)
-    ? (s.journal as Record<string, unknown>[])
-        .filter((j) => j && typeof j === 'object' && typeof j.id === 'string' && typeof j.text === 'string')
-        .map((j) => ({
-          id: j.id as string,
-          date: isDate(j.date) ? j.date.slice(0, 10) : new Date().toISOString().slice(0, 10),
-          kind: (KINDS.includes(str(j.kind)) ? j.kind : 'amelioration') as SystemState['journal'][number]['kind'],
-          text: j.text as string,
-          done: j.done === true,
-        }))
-    : []
-  return {
-    version: 2,
-    name: str(s.name, base.name),
-    organisation: str(s.organisation),
-    phase: (PHASES.includes(str(s.phase)) ? s.phase : 'design') as SystemState['phase'],
-    designValidatedAt: isDate(s.designValidatedAt) ? s.designValidatedAt : undefined,
-    runStartedAt: isDate(s.runStartedAt) ? s.runStartedAt : undefined,
-    nodes,
-    rituals: rituals.length ? rituals : base.rituals,
-    journal,
-  }
+  const answers: Record<string, string> = {}
+  if (s.answers && typeof s.answers === 'object')
+    for (const [k, v] of Object.entries(s.answers as Record<string, unknown>)) if (CLAUSE_IDS.has(k) && typeof v === 'string' && v) answers[k] = v
+  return { version: 3, name: str(s.name, base.name), organisation: str(s.organisation), elements, answers, process: cleanProcess(s.process), projects: cleanProjects(s.projects) }
 }
 
-export function download(filename: string, content: string, mime: string) {
-  const blob = new Blob([content], { type: mime })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+const strMap = (v: unknown) => {
+  const out: Record<string, string> = {}
+  if (v && typeof v === 'object') for (const [k, x] of Object.entries(v as Record<string, unknown>)) if (typeof x === 'string' && x) out[k] = x
+  return out
+}
+const STAGE_IDS = new Set([...STAGES.map((x) => x.id), 'cadre'])
+
+function cleanProcess(v: unknown): Record<string, StageDef> {
+  const out: Record<string, StageDef> = {}
+  if (v && typeof v === 'object')
+    for (const [k, raw] of Object.entries(v as Record<string, unknown>)) {
+      if (!STAGE_IDS.has(k) || !raw || typeof raw !== 'object') continue
+      const r = raw as Record<string, unknown>
+      const def = { f: strMap(r.f), methods: Array.isArray(r.methods) ? [...new Set((r.methods as unknown[]).filter((m): m is string => typeof m === 'string' && !!m.trim()))] : [] }
+      if (Object.keys(def.f).length || def.methods.length) out[k] = def
+    }
+  return out
+}
+
+function cleanProjects(v: unknown): Project[] {
+  const out: Project[] = []
+  const seen = new Set<string>()
+  if (Array.isArray(v))
+    for (const raw of v as unknown[]) {
+      if (!raw || typeof raw !== 'object') continue
+      const r = raw as Record<string, unknown>
+      const id = str(r.id)
+      if (!id || seen.has(id)) continue
+      seen.add(id)
+      const srl = Number(r.srl)
+      out.push({
+        id,
+        title: str(r.title, 'Projet'),
+        category: CATEGORIES.some((c) => c.id === r.category) ? (r.category as string) : CATEGORIES[0].id,
+        stage: STAGES.some((x) => x.id === r.stage) ? (r.stage as string) : STAGES[0].id,
+        srl: Number.isInteger(srl) && srl >= 0 && srl <= 9 ? srl : 0,
+        status: (PJ_STATUSES.includes(r.status as PjStatus) ? r.status : 'actif') as PjStatus,
+        f: strMap(r.f),
+      })
+    }
+  return out
+}
+
+/** Reprend un système de la version 2 (briques) : chaque brique devient un élément. */
+function migrateV2(s: Record<string, unknown>): SystemV3 | null {
+  if (!Array.isArray(s.nodes)) return null
+  const map: Record<string, ElStatus> = { 'a-concevoir': 'envisage', 'en-cours': 'conception', 'en-place': 'deploye' }
+  const base = emptySystem()
+  const elements: SysElement[] = []
+  for (const raw of s.nodes as unknown[]) {
+    const d = ((raw as Record<string, unknown>)?.data ?? null) as Record<string, unknown> | null
+    if (!d) continue
+    const def = blockById(typeof d.defId === 'string' ? d.defId : undefined)
+    const text = [...(Array.isArray(d.answers) ? (d.answers as unknown[]) : []), d.note].filter((x): x is string => typeof x === 'string' && !!x.trim())
+    elements.push({
+      id: uid(),
+      title: str(d.title, def?.title ?? 'Élément'),
+      description: text.join('\n'),
+      clauses: def?.clauses ?? [],
+      status: map[str(d.status)] ?? 'envisage',
+      owner: str(d.owner),
+      doc: '', resources: '', measure: '', review: '',
+    })
+  }
+  return { ...base, name: str(s.name, base.name), organisation: str(s.organisation), elements }
 }

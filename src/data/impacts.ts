@@ -4,7 +4,7 @@ import type { Impact } from './types'
  * Effort et contribution de chaque brique aux quatre indicateurs.
  * Le principe (un coût, des gains sur idées, vitesse, valeur et résilience) est inspiré
  * du serious game L'Année de l'Innovation® d'Innovation Way. Les valeurs sont des
- * estimations propres à IM Studio, pas celles des cartes du jeu.
+ * estimations propres à EI Studio, pas celles des cartes du jeu.
  */
 export const IMPACTS: Record<string, { cost: number; impact: Impact }> = {
   'contexte-enjeux': { cost: 1, impact: { idees: 1, vitesse: 0, valeur: 1, resilience: 1 } },
@@ -60,6 +60,6 @@ export const IMPACTS: Record<string, { cost: number; impact: Impact }> = {
 export const INDICATORS: { id: keyof Impact; title: string; icon: string; plain: string }[] = [
   { id: 'idees', title: 'Idées', icon: '💡', plain: 'Capacité du système à faire émerger des opportunités et des idées.' },
   { id: 'vitesse', title: 'Vitesse', icon: '⏩', plain: 'Rapidité avec laquelle une idée avance jusqu’au déploiement.' },
-  { id: 'valeur', title: 'Valeur', icon: '💎', plain: 'Capacité à choisir et transformer les bonnes idées en valeur.' },
-  { id: 'resilience', title: 'Résilience', icon: '☂', plain: 'Capacité du système à résister aux aléas : départ, budget, réorganisation.' },
+  { id: 'valeur', title: 'Valeur', icon: '💎', plain: 'Capacité à sélectionner les idées les plus pertinentes et à les transformer en valeur.' },
+  { id: 'resilience', title: 'Résilience', icon: '☂', plain: 'Capacité du système à absorber les perturbations (départ, budget, réorganisation) et à s’adapter.' },
 ]

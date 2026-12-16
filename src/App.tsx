@@ -1,316 +1,208 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { blockById } from './data/blocks'
-import { brickFromDef, buildTemplate, uid, type TemplateKind } from './data/logic'
-import type { BrickData, DomainId, SystemState } from './data/types'
-import { download, loadLocal, sanitize, saveLocal } from './storage'
-import StudioView from './components/StudioView'
-import ComplianceView from './components/ComplianceView'
-import PresentationView from './components/PresentationView'
-import PromptModal from './components/PromptModal'
-import IndicatorBar from './components/IndicatorBar'
-import DiagnosticModal from './components/DiagnosticModal'
+import type { Session } from '@supabase/supabase-js'
 import Icon from './components/Icon'
-import BrickWizard from './components/BrickWizard'
+import Login from './components/Login'
+import StudioView from './components/StudioView'
+import ProcessView from './components/ProcessView'
+import ProjectsView from './components/ProjectsView'
+import Tip, { TipLayer } from './components/Tip'
+import { DEF } from './data/glossary'
+import { coverage, emptySystem, indicators, type SystemV3 } from './data/model'
+import { loadLocal, saveLocal } from './storage'
+import { applyRow, invite, remoteEnabled, supabase, Sync, type SaveState } from './sync'
 
-type View = 'studio' | 'conformite' | 'presentation'
+type SpaceId = 'systeme' | 'processus' | 'projets'
+const SPACES: { id: SpaceId; label: string; tip: string }[] = [
+  { id: 'systeme', label: 'Système de management de l’innovation', tip: 'Le système dans son ensemble : les exigences de l’ISO 56001 (articles 4 à 10) et les éléments qui y répondent.' },
+  { id: 'processus', label: 'Management de l’innovation', tip: 'Le processus d’innovation de l’organisme : étapes, critères de passage, instances et méthodes (article 8 de la norme).' },
+  { id: 'projets', label: 'Projets d’innovation', tip: 'Le portefeuille des initiatives : positionnement sur le processus, catégorie, niveau de maturité sociétale, fiche projet.' },
+]
+
+const hhmm = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
 export default function App() {
-  const [state, setState] = useState<SystemState>(() => loadLocal() ?? buildTemplate('vide'))
-  const [view, setView] = useState<View>('studio')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [prompt, setPrompt] = useState<string | null>(null)
-  const [diagnostic, setDiagnostic] = useState(false)
-  const [wizardId, setWizardId] = useState<string | null>(null)
+  const [sys, setSys] = useState<SystemV3>(() => loadLocal() ?? emptySystem())
+  const [save, setSave] = useState<{ state: SaveState; at?: Date }>({ state: remoteEnabled ? 'loading' : 'local', at: undefined })
+  const [session, setSession] = useState<Session | null>(null)
+  const [authReady, setAuthReady] = useState(!remoteEnabled)
+  const [others, setOthers] = useState<string[]>([])
   const [toast, setToast] = useState<string | null>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
-  const closePrompt = useCallback(() => setPrompt(null), [])
+  const [account, setAccount] = useState(false)
+  const [space, setSpace] = useState<SpaceId>(() => (SPACES.some((x) => x.id === location.hash.slice(1)) ? (location.hash.slice(1) as SpaceId) : 'systeme'))
+  const sync = useRef<Sync | null>(null)
+  const first = useRef(true)
 
-  const stateRef = useRef(state)
-  stateRef.current = state
-  useEffect(() => {
-    const h = setTimeout(() => saveLocal(state), 400)
-    return () => clearTimeout(h)
-  }, [state])
-  useEffect(() => {
-    const flush = () => saveLocal(stateRef.current)
-    const onVis = () => document.visibilityState === 'hidden' && flush()
-    window.addEventListener('pagehide', flush)
-    document.addEventListener('visibilitychange', onVis)
-    return () => {
-      window.removeEventListener('pagehide', flush)
-      document.removeEventListener('visibilitychange', onVis)
-    }
-  }, [])
-
-  // Flèches du clavier dans les groupes d'onglets et de choix.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement
-      const role = el.getAttribute?.('role')
-      if ((role !== 'tab' && role !== 'radio') || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return
-      const group = el.closest('[role=tablist], [role=radiogroup]')
-      if (!group) return
-      const items = Array.from(group.querySelectorAll<HTMLElement>(`[role=${role}]`))
-      const next = items[(items.indexOf(el) + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length]
-      e.preventDefault()
-      next.focus()
-      next.click()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
+  const notify = useCallback((text: string) => setToast(text), [])
   useEffect(() => {
     if (!toast) return
-    const h = setTimeout(() => setToast(null), 2600)
-    return () => clearTimeout(h)
+    const t = setTimeout(() => setToast(null), 3200)
+    return () => clearTimeout(t)
   }, [toast])
-  const selected = useMemo(
-    () => state.nodes.find((n) => n.id === selectedId) ?? null,
-    [state.nodes, selectedId],
-  )
 
-  /** Ajoute une brique du catalogue. Par défaut, ouvre le questionnaire « chez nous ». */
-  const addBrick = useCallback((defId: string, ask = true) => {
-    const def = blockById(defId)
-    if (!def) return
-    const existing = stateRef.current.nodes.find((n) => n.data.defId === defId)
-    if (existing) {
-      setSelectedId(existing.id)
-      return
+  // Connexion
+  useEffect(() => {
+    if (!supabase) return
+    void supabase.auth.getSession().then(({ data }) => setSession(data.session)).catch(() => undefined).finally(() => setAuthReady(true))
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  // Synchronisation en temps réel, une fois connecté
+  const userId = session?.user.id
+  useEffect(() => {
+    if (!supabase || !session) return
+    let cancelled = false
+    const s = new Sync(supabase, session, {
+      onRemoteRow: (id, raw) => setSys((cur) => applyRow(cur, id, raw)),
+      onState: (state, at) => { if (!cancelled) setSave((p) => ({ state, at: at ?? p.at })) },
+      onPresence: setOthers,
+    })
+    void s.start(loadLocal() ?? emptySystem()).then((merged) => {
+      if (cancelled || !merged) return
+      sync.current = s
+      setSys(merged)
+    })
+    return () => { cancelled = true; s.stop(); sync.current = null; setOthers([]) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId])
+
+  // Enregistrement automatique à chaque modification. Sync ne transmet que ce que ce poste a modifié.
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
+    const okLocal = saveLocal(sys)
+    if (sync.current) sync.current.push(sys)
+    else if (!remoteEnabled) {
+      setSave({ state: 'saving' })
+      const t = setTimeout(() => setSave({ state: okLocal ? 'local' : 'error', at: new Date() }), 350)
+      return () => clearTimeout(t)
     }
-    const id = uid()
-    setState((s) =>
-      s.nodes.some((n) => n.data.defId === defId)
-        ? s
-        : { ...s, nodes: [...s.nodes, { id, data: brickFromDef(def) }] },
-    )
-    if (ask) {
-      setSelectedId(null)
-      setWizardId(id)
-    }
-  }, [])
+  }, [sys])
 
-  const addCustomBrick = useCallback((domain: DomainId) => {
-    const id = uid()
-    setState((s) => ({
-      ...s,
-      nodes: [
-        ...s.nodes,
-        {
-          id,
-          data: { title: 'Nouvelle brique', domain, level: 'facultatif', note: '', owner: '', status: 'a-concevoir', elements: [] },
-        },
-      ],
-    }))
-    setSelectedId(null)
-    setWizardId(id)
-  }, [])
+  useEffect(() => { history.replaceState(null, '', '#' + space) }, [space])
 
-  const updateBrick = useCallback(
-    (id: string, patch: Partial<BrickData>) =>
-      setState((s) => ({
-        ...s,
-        nodes: s.nodes.map((n) => (n.id === id ? { ...n, data: { ...n.data, ...patch } } : n)),
-      })),
-    [],
-  )
+  const update = useCallback((fn: (s: SystemV3) => SystemV3) => setSys(fn), [])
+  const cov = useMemo(() => coverage(sys), [sys])
+  const inds = useMemo(() => indicators(sys), [sys])
+  const locked = remoteEnabled && authReady && !session
 
-  const removeBrick = useCallback((id: string) => {
-    setState((s) => ({ ...s, nodes: s.nodes.filter((n) => n.id !== id) }))
-    setSelectedId((cur) => (cur === id ? null : cur))
-  }, [])
-
-  const addTool = useCallback((nodeId: string, toolId: string) => {
-    setState((s) => ({
-      ...s,
-      nodes: s.nodes.map((n) => {
-        if (n.id !== nodeId) return n
-        const tool = blockById(n.data.defId)?.tools.find((tl) => tl.id === toolId)
-        if (!tool || n.data.elements.some((e) => e.id === toolId)) return n
-        return {
-          ...n,
-          data: { ...n.data, elements: [...n.data.elements, { id: tool.id, title: tool.title, desc: tool.desc, done: false }] },
-        }
-      }),
-    }))
-  }, [])
-
-  const openBrick = useCallback((id: string) => {
-    setSelectedId(id)
-    setView('studio')
-  }, [])
-
-  const wizardNode = wizardId ? state.nodes.find((n) => n.id === wizardId) ?? null : null
-
-  const newFrom = (kind: TemplateKind) => {
-    setMenuOpen(false)
-    if (state.nodes.length && !window.confirm('Remplacer le système actuel ? Pensez à l’exporter avant.')) return
-    const tpl = buildTemplate(kind)
-    setState({ ...tpl, name: state.name, organisation: state.organisation })
-    setSelectedId(null)
-    setToast(tpl.nodes.length ? `Modèle chargé : ${tpl.nodes.length} briques, toutes à faire` : 'Système vidé')
+  const saveLabel: Record<SaveState, string> = {
+    local: save.at ? `Enregistré à ${hhmm(save.at)}` : 'Enregistrement automatique',
+    loading: 'Chargement…',
+    saving: 'Enregistrement…',
+    saved: save.at ? `Enregistré à ${hhmm(save.at)}` : 'Enregistré',
+    offline: 'Hors connexion',
+    error: "Échec de l'enregistrement",
+  }
+  const saveTip: Record<SaveState, string> = {
+    local: 'Chaque modification est enregistrée automatiquement sur cet appareil. Le partage en temps réel sera actif dès le raccordement de la base partagée.',
+    loading: 'Récupération de la dernière version partagée.',
+    saving: 'Modification en cours d’enregistrement.',
+    saved: 'Chaque modification est enregistrée automatiquement et visible immédiatement par les autres membres connectés.',
+    offline: 'Connexion interrompue. Les modifications sont conservées sur cet appareil et seront transmises au retour de la connexion.',
+    error: 'La dernière modification n’a pas pu être enregistrée. Une nouvelle tentative est effectuée automatiquement.',
   }
 
-  const exportJson = () => {
-    setMenuOpen(false)
-    download('im-studio-systeme.json', JSON.stringify(state, null, 2), 'application/json')
-  }
-
-  const importJson = async (file: File) => {
-    try {
-      const parsed = sanitize(JSON.parse(await file.text()))
-      if (!parsed) throw new Error('format')
-      if (state.nodes.length && !window.confirm('Remplacer le système actuel par le fichier importé ?')) return
-      setState(parsed)
-      setSelectedId(null)
-      setToast('Système importé')
-    } catch {
-      setToast("Fichier illisible : ce n'est pas un export d'IM Studio")
-    }
-  }
-
-  const TABS: [View, string][] = [
-    ['studio', 'Studio'],
-    ['conformite', 'Couverture ISO 56001'],
-    ['presentation', 'Présentation'],
-  ]
+  const gaugeTip = (i: (typeof inds)[number]) => `${i.title}. ${i.plain}\n\nRéel ${i.real} %, projection ${i.projection} %.\n${DEF.reel}\n${DEF.projection}\n${DEF.indicateur}`
 
   return (
     <div className="app">
-      <h1 className="sr-only">IM Studio, Innovation Management Studio</h1>
-      <header className="topbar">
-        <div className="brand">
-          <span className="logo" aria-hidden>IM</span>
-          <div className="brand-fields">
-            <span className="product">IM Studio <em>Innovation Management Studio</em></span>
-            <div className="brand-inputs">
-              <input
-                className="name-input"
-                aria-label="Nom du système"
-                value={state.name}
-                onChange={(e) => setState((s) => ({ ...s, name: e.target.value }))}
-              />
-              <input
-                className="org-input"
-                aria-label="Organisation"
-                placeholder="Nom de l'entreprise"
-                value={state.organisation}
-                onChange={(e) => setState((s) => ({ ...s, organisation: e.target.value }))}
-              />
+      <div className={`shell${locked ? ' blurred' : ''}`} aria-hidden={locked || undefined} {...(locked ? ({ inert: '' } as object) : {})}>
+        <header className="topbar">
+          <div className="brand">
+            <span className="logo" aria-hidden>EI</span>
+            <div className="brand-fields">
+              <h1 className="product">EI Studio <em>Études &amp; Innovation</em></h1>
+              <input className="name-input" aria-label="Intitulé du système" value={sys.name} onChange={(e) => update((s) => ({ ...s, name: e.target.value }))} />
             </div>
           </div>
-        </div>
-        <nav className="tabs" role="tablist">
-          {TABS.map(([id, label]) => (
-            <button key={id} role="tab" aria-selected={view === id} className={view === id ? 'tab active' : 'tab'} onClick={() => setView(id)}>
-              {label}
-            </button>
-          ))}
-        </nav>
-        <div
-          className="menu-wrap"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape' && menuOpen) {
-              setMenuOpen(false)
-              ;(e.currentTarget.querySelector('button') as HTMLButtonElement | null)?.focus()
-            }
+          <nav className="spaces" aria-label="Espaces">
+            {SPACES.map((x) => (
+              <button key={x.id} className={`space-tab${space === x.id ? ' on' : ''}`} aria-current={space === x.id ? 'page' : undefined} data-tip={x.tip} onClick={() => setSpace(x.id)}>{x.label}</button>
+            ))}
+          </nav>
+          <div className="session">
+            {others.length > 0 && (
+              <Tip className="presence" text={`Également connecté en ce moment : ${others.join(', ')}. Les modifications apparaissent en temps réel.`}>
+                <i className="live-dot" /> {others.length + 1} en ligne
+              </Tip>
+            )}
+            <Tip className={`save save-${save.state}`} text={saveTip[save.state]}>
+              <span role="status" aria-live="polite">
+                {save.state === 'saved' || save.state === 'local' ? <Icon name="check" size={14} /> : <i className="save-dot" />} {saveLabel[save.state]}
+              </span>
+            </Tip>
+            {session && (
+              <div className="menu-wrap">
+                <button className="btn small" aria-expanded={account} onClick={() => setAccount((a) => !a)}>Compte</button>
+                {account && <Account email={session.user.email ?? ''} close={() => setAccount(false)} notify={notify} />}
+              </div>
+            )}
+          </div>
+        </header>
+
+        {space === 'systeme' && (
+          <div className="gauges" role="group" aria-label="Indicateurs">
+            <Tip className="gauge conf" text={`${DEF.couverture}\n\nPremier chiffre : réel. Second chiffre : projection.\n${DEF.reel}\n${DEF.projection}`}>
+              <span className="g-label">Couverture ISO 56001</span>
+              <span className="g-val">{cov.pctDeployed} % <small>/ {cov.pctCovered} %</small></span>
+              <span className="g-bar"><b style={{ width: `${cov.pctCovered}%` }} /><i style={{ width: `${cov.pctDeployed}%` }} /></span>
+            </Tip>
+            {inds.map((i) => (
+              <Tip key={i.id} className={`gauge ind-${i.id}`} text={gaugeTip(i)}>
+                <span className="g-label"><Icon name={i.id} size={13} /> {i.title}</span>
+                <span className="g-val">{i.real} % <small>/ {i.projection} %</small></span>
+                <span className="g-bar"><b style={{ width: `${i.projection}%` }} /><i style={{ width: `${i.real}%` }} /></span>
+              </Tip>
+            ))}
+            <Tip focusable={false} className="legend" text={`${DEF.reel}\n${DEF.projection}`}>
+              <span><i className="lg real" /> Réel</span>
+              <span><i className="lg proj" /> Projection</span>
+            </Tip>
+          </div>
+        )}
+
+        <main className="main">
+          {space === 'systeme' && <StudioView sys={sys} update={update} notify={notify} />}
+          {space === 'processus' && <ProcessView sys={sys} update={update} openProjects={() => setSpace('projets')} />}
+          {space === 'projets' && <ProjectsView sys={sys} update={update} notify={notify} />}
+        </main>
+      </div>
+      {locked && <Login />}
+      {toast && <div className="toast" role="status">{toast}</div>}
+      <TipLayer />
+    </div>
+  )
+}
+
+function Account({ email, close, notify }: { email: string; close: () => void; notify: (t: string) => void }) {
+  const [mail, setMail] = useState('')
+  const [err, setErr] = useState<string | null>(null)
+  return (
+    <>
+      <div className="menu-backdrop" onClick={close} />
+      <div className="menu" role="dialog" aria-label="Compte">
+        <p className="menu-title">Connecté</p>
+        <p className="menu-mail">{email}</p>
+        <div className="menu-sep" />
+        <form
+          className="invite"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            const r = await invite(mail)
+            setErr(r)
+            if (!r) { notify(`${mail.trim()} peut désormais créer son compte.`); setMail('') }
           }}
         >
-          <button className="btn" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
-            Fichier <Icon name="down" size={14} />
-          </button>
-          {menuOpen && (
-            <>
-              <div className="menu-backdrop" onClick={() => setMenuOpen(false)} />
-              <div className="menu" role="menu">
-                <div className="menu-title">Repartir d'un modèle</div>
-                <button role="menuitem" onClick={() => newFrom('vide')}>Système vide</button>
-                <button role="menuitem" onClick={() => newFrom('essentiel')}>Socle essentiel (14 briques)</button>
-                <button role="menuitem" onClick={() => newFrom('complet')}>Système complet ISO 56001</button>
-                <div className="menu-sep" />
-                <button role="menuitem" onClick={exportJson}>Enregistrer une copie (fichier)</button>
-                <button
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false)
-                    fileRef.current?.click()
-                  }}
-                >
-                  Ouvrir une copie
-                </button>
-              </div>
-            </>
-          )}
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json,.json"
-            hidden
-            onChange={(e) => {
-              const f = e.target.files?.[0]
-              if (f) void importJson(f)
-              e.target.value = ''
-            }}
-          />
-        </div>
-      </header>
-
-      <IndicatorBar state={state} openDiagnostic={() => setDiagnostic(true)} />
-
-      <main className="main">
-        {view === 'studio' && (
-          <StudioView
-            state={state}
-            selected={selected}
-            select={setSelectedId}
-            addBrick={addBrick}
-            addCustomBrick={addCustomBrick}
-            updateBrick={updateBrick}
-            removeBrick={removeBrick}
-            addTool={addTool}
-            showPrompt={setPrompt}
-            notify={setToast}
-          />
-        )}
-        {view === 'conformite' && (
-          <ComplianceView
-            state={state}
-            openBrick={openBrick}
-            addBrick={addBrick}
-          />
-        )}
-        {view === 'presentation' && <PresentationView state={state} />}
-      </main>
-
-      {diagnostic && (
-        <DiagnosticModal
-          state={state}
-          onClose={() => setDiagnostic(false)}
-          addBrick={(id) => {
-            addBrick(id, false)
-            setToast('Brique ajoutée. Ouvrez-la pour la décrire.')
-          }}
-        />
-      )}
-      {wizardNode && (
-        <BrickWizard
-          key={wizardNode.id}
-          data={wizardNode.data}
-          save={(patch) => {
-            updateBrick(wizardNode.id, patch)
-            setWizardId(null)
-            setToast('Brique ajoutée au système')
-          }}
-          cancel={() => {
-            removeBrick(wizardNode.id)
-            setWizardId(null)
-          }}
-        />
-      )}
-      {prompt !== null && <PromptModal text={prompt} onClose={closePrompt} />}
-      {toast && <div className="toast" role="status">{toast}</div>}
-    </div>
+          <label className="field">
+            <span>Autoriser une adresse à rejoindre le Studio</span>
+            <input className="input" type="email" required placeholder="prenom.nom@organisme.fr" value={mail} onChange={(e) => setMail(e.target.value)} />
+          </label>
+          {err && <p className="form-err" role="alert">{err}</p>}
+          <button className="btn small" type="submit">Autoriser</button>
+        </form>
+        <div className="menu-sep" />
+        <button className="btn small" onClick={() => { void supabase?.auth.signOut(); close() }}>Se déconnecter</button>
+      </div>
+    </>
   )
 }

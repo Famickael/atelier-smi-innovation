@@ -15,7 +15,7 @@ export const DOMAINS: Domain[] = [
     color: '#5C4BB9',
     question: 'Dans quel environnement innovons-nous, et pour quoi faire ?',
     plain:
-      "Comprendre le monde autour de l'entreprise et décider ce que l'on attend de l'innovation.",
+      "Comprendre l'environnement de l'organisme et déterminer ce qu'il attend de l'innovation.",
   },
   {
     id: 'leadership',
@@ -24,16 +24,16 @@ export const DOMAINS: Domain[] = [
     color: '#7B5EA7',
     question: 'Qui porte l’innovation et dans quelle direction ?',
     plain:
-      'La direction donne le cap, fixe les règles du jeu et crée un climat favorable.',
+      'La direction fixe les orientations, établit la politique et la stratégie d’innovation et instaure une culture favorable.',
   },
   {
     id: 'planification',
     title: 'Planification',
     clause: '6',
     color: '#3B6392',
-    question: 'Quels objectifs, quels paris et quelle organisation ?',
+    question: 'Quels objectifs, quelles initiatives et quelle organisation ?',
     plain:
-      'Traduire le cap en objectifs, en portefeuille de paris et en organisation.',
+      'Traduire les orientations en objectifs, en portefeuilles d’initiatives et en organisation.',
   },
   {
     id: 'support',
@@ -42,7 +42,7 @@ export const DOMAINS: Domain[] = [
     color: '#3E733E',
     question: 'Avec quels moyens ?',
     plain:
-      'Les moyens nécessaires : personnes, temps, budget, savoirs, outils et méthodes.',
+      'Les ressources nécessaires : personnes, temps, budget, connaissances, outils et méthodes.',
   },
   {
     id: 'operations',
@@ -51,15 +51,15 @@ export const DOMAINS: Domain[] = [
     color: '#B04E00',
     question: 'Comment une opportunité devient-elle une solution déployée ?',
     plain:
-      "Le chemin qui transforme une opportunité en solution qui crée de la valeur.",
+      "Les processus qui transforment une opportunité en solution créatrice de valeur.",
   },
   {
     id: 'evaluation',
-    title: 'Évaluation',
+    title: 'Évaluation des performances',
     clause: '9',
     color: '#B02A42',
     question: 'Comment savons-nous que cela fonctionne ?',
-    plain: 'Mesurer, auditer et faire le point en direction.',
+    plain: 'Surveiller, mesurer, auditer et conduire la revue de direction.',
   },
   {
     id: 'amelioration',
@@ -67,7 +67,7 @@ export const DOMAINS: Domain[] = [
     clause: '10',
     color: '#A8324A',
     question: 'Comment progressons-nous ?',
-    plain: 'Corriger ce qui ne va pas et faire progresser le système.',
+    plain: 'Traiter les non-conformités et améliorer le système en continu.',
   },
 ]
 
@@ -80,7 +80,7 @@ export const CLAUSES: Clause[] = [
     expect: 'Savoir qui est concerné par le système et les espaces d’opportunité, ce que ces acteurs attendent, et ce que le système traitera.',
     points: ['Parties intéressées internes et externes, actuelles et potentielles', 'Besoins, attentes et exigences, actuels et anticipés', 'Choix de ceux que le système prend en charge'] },
   { id: '4.3.1', domain: 'contexte', title: "Intention d'innovation", documented: true,
-    expect: "Dire en quoi l'innovation doit servir la raison d'être et le cap stratégique de l'entreprise.",
+    expect: "Déterminer en quoi l'innovation sert la finalité et les orientations stratégiques de l'organisme.",
     points: ["Intention formulée à partir des espaces d'opportunité et des attentes des parties intéressées", 'Intention disponible par écrit'] },
   { id: '4.3.2', domain: 'contexte', title: "Champ d'application du système de management de l'innovation", documented: true,
     expect: 'Délimiter ce que couvre le système : offres, processus et opérations, structures et fonctions, implantations.',
@@ -155,7 +155,7 @@ export const CLAUSES: Clause[] = [
     expect: "Fournir et maintenir des outils et méthodes adaptés aux différents types d'innovation, avec la formation associée.",
     points: ["Outils et méthodes adaptés aux types d'innovation", 'Sensibilisation et formation à leur usage'] },
   { id: '7.2', domain: 'support', title: 'Compétences', documented: true,
-    expect: 'Déterminer les compétences nécessaires, s’assurer qu’elles sont présentes, les développer et en garder la preuve.',
+    expect: 'Déterminer les compétences nécessaires, s’assurer qu’elles sont présentes, les développer et conserver les informations documentées appropriées.',
     points: ['Compétences nécessaires déterminées', 'Actions pour les acquérir, avec évaluation de leur efficacité', 'Preuves des compétences conservées'] },
   { id: '7.3', domain: 'support', title: 'Sensibilisation',
     expect: "Faire en sorte que chacun connaisse l'intention, la politique, la stratégie, les objectifs, la définition de l'innovation et sa propre contribution.",
@@ -169,7 +169,7 @@ export const CLAUSES: Clause[] = [
   // 8 Réalisation
   { id: '8.1', domain: 'operations', title: 'Planification et maîtrise', documented: true,
     expect: 'Planifier et maîtriser initiatives, processus et portefeuilles selon des critères établis, y compris ce qui est confié à l’extérieur.',
-    points: ['Critères de gestion des initiatives, processus et portefeuilles', 'Mise en œuvre maîtrisée selon ces critères', 'Traces suffisantes pour avoir confiance', 'Changements prévus maîtrisés, effets des changements imprévus examinés', 'Prestataires externes et initiatives collaboratives maîtrisés'] },
+    points: ['Critères de gestion des initiatives, processus et portefeuilles', 'Mise en œuvre maîtrisée selon ces critères', 'Informations documentées conservées pour démontrer la maîtrise', 'Changements prévus maîtrisés, effets des changements imprévus examinés', 'Prestataires externes et initiatives collaboratives maîtrisés'] },
   { id: '8.2', domain: 'operations', title: "Initiatives d'innovation",
     expect: "Gérer chaque initiative : champ, objectifs, alignement, indicateurs, décisions et rôles, ressources, collaboration, apprentissages.",
     points: ['Champ, objectifs et résultats escomptés', 'Alignement sur la stratégie et les portefeuilles', 'Indicateurs', 'Processus de décision et rôles', 'Ressources et effectifs', 'Collaboration interne et externe', 'Propriété intellectuelle et exigences légales', 'Capitalisation des succès et des échecs'] },
@@ -206,7 +206,7 @@ export const CLAUSES: Clause[] = [
     expect: 'Faire progresser le système sans relâche : il doit rester pertinent, adapté, efficace et économe en moyens.',
     points: ['Démarche d’amélioration continue du système'] },
   { id: '10.2', domain: 'amelioration', title: 'Non-conformité et action corrective', documented: true,
-    expect: 'Réagir aux non-conformités, en rechercher les causes, agir, vérifier l’efficacité et garder la trace.',
+    expect: 'Réagir aux non-conformités, en rechercher les causes, agir, vérifier l’efficacité et conserver les informations documentées.',
     points: ['Réaction, correction et traitement des conséquences', 'Analyse des causes et recherche d’écarts similaires', 'Actions correctives et vérification de leur efficacité', 'Preuves conservées'] },
 ]
 
