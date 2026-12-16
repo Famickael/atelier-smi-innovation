@@ -6,7 +6,8 @@ import Login from './components/Login'
 import StudioView from './components/StudioView'
 import ProcessView from './components/ProcessView'
 import ProjectsView from './components/ProjectsView'
-import Tip, { TipLayer } from './components/Tip'
+import Tip, { openInfo, TipLayer } from './components/Tip'
+import Logo from './components/Logo'
 import { DEF } from './data/glossary'
 import { coverage, emptySystem, indicators, type SystemV3 } from './data/model'
 import { loadLocal, saveLocal } from './storage'
@@ -92,6 +93,10 @@ export default function App() {
   const cov = useMemo(() => coverage(sys), [sys])
   const inds = useMemo(() => indicators(sys), [sys])
   const locked = remoteEnabled && authReady && !session
+  const counts: Partial<Record<SpaceId, [number, string]>> = {
+    systeme: [sys.elements.length, `${sys.elements.length} éléments du système`],
+    projets: [sys.projects.length, `${sys.projects.length} innovations`],
+  }
 
   const saveLabel: Record<SaveState, string> = {
     local: save.at ? `Enregistré à ${hhmm(save.at)}` : 'Enregistrement automatique',
@@ -116,17 +121,15 @@ export default function App() {
     <div className="app">
       <div className={`shell${locked ? ' blurred' : ''}`} aria-hidden={locked || undefined} {...(locked ? ({ inert: '' } as object) : {})}>
         <header className="topbar">
-          <div className="brand">
-            <span className="logo" aria-hidden>EI</span>
-            <div className="brand-fields">
-              <h1 className="product">EI Studio <em>Études &amp; Innovation</em></h1>
-              <input className="name-input" aria-label="Intitulé du système" value={sys.name} onChange={(e) => update((s) => ({ ...s, name: e.target.value }))} />
-            </div>
-          </div>
+          <Logo />
+          <div className="titre-page"><p className="titre-veille">Études &amp; Innovation</p></div>
           <nav className="spaces" aria-label="Espaces">
             {SPACES.map((x) => (
-              <button key={x.id} className={`space-tab${space === x.id ? ' on' : ''}`} aria-current={space === x.id ? 'page' : undefined} data-tip={x.tip} data-more={TOPIC[x.id]} onClick={() => setSpace(x.id)}>{x.label}</button>
+              <button key={x.id} className={`space-tab${space === x.id ? ' on' : ''}`} aria-current={space === x.id ? 'page' : undefined} data-tip={x.tip} data-more={TOPIC[x.id]} onClick={() => setSpace(x.id)}>
+                <span className="o-lib">{x.label}</span>{counts[x.id] !== undefined && <span className="o-nb" aria-label={counts[x.id]![1]}>{counts[x.id]![0]}</span>}
+              </button>
             ))}
+            <button className="o-aide" aria-label="Plus d'information sur cet espace" data-tip="Définition détaillée de l'espace affiché." onClick={() => openInfo(TOPIC[space])}>?</button>
           </nav>
           <div className="session">
             {others.length > 0 && (

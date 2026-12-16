@@ -22,3 +22,12 @@
 - Indicateurs et pondérations : estimations propres à l'outil, sans valeur normative.
 - Charte graphique de l'organisme : non publique, non appliquée. Toutes les couleurs passent par les variables de `src/styles.css`.
 - Restent ouverts : mot de passe oublié, retrait d'un membre depuis l'interface, historique des modifications, suppression par fenêtre native.
+
+## Lot du 16/12/2026 (soir) : parenté avec Sismo
+
+- En-tête repris de Sismo : bloc de marque marine qui déborde, logo « ei studio » (double losange jaune, `src/components/Logo.tsx`), trois onglets en pilule avec compteurs et bouton « ? ». L'intitulé du système n'est plus affiché sous le titre (la donnée `name` est conservée).
+- Défilement de Sismo placé sur le côté (`src/components/SideScroll.tsx`) : piste fine, curseur marine que l'on fait glisser, deux flèches rondes ; barre native masquée. Sur téléphone, défilement natif.
+- Fiche en fenêtre unique (`src/components/Fenetre.tsx`) : barre de titre marine avec étiquettes, quatre coins de 16 px, Échap ferme. Une seule fenêtre à la fois, ni réduction ni dock. L'élément sélectionné porte un liseré jaune de 3 px.
+- Projection des indicateurs en aplat lavande (plus de hachures, conformément à la charte).
+- Maquettes Figma : fichier « EI Studio » (pages Logo et Écrans, variables de couleur), dans l'espace Figma du propriétaire.
+- Vérifié : types, 11 tests, parcours navigateur 1440 et 390 px, 0 erreur console. Non vérifié : lien publié, tactile réel, lecteur d'écran, tout ce qui touche à la base partagée.

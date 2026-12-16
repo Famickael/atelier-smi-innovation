@@ -25,7 +25,7 @@ h1, h2, h3, h4, p { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
 input, textarea, select { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
-h1, h2, h3, .fiche-title, .name-input, .el-card-title, .clause-title, .space-tab, .btn { font-family: var(--font-titre); }
+h1, h2, h3, .fiche-title, .el-card-title, .clause-title, .space-tab, .btn { font-family: var(--font-titre); }
 h2, h3 { color: var(--marine); }
 ::selection { background: var(--accent-line); }
 .icon { flex: none; vertical-align: -2px; }
@@ -36,13 +36,6 @@ h2, h3 { color: var(--marine); }
 
 /* Bandeau */
 .topbar { display: flex; align-items: center; gap: 12px 20px; padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; position: relative; z-index: 30; }
-.brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 250px; }
-.logo { width: 38px; height: 38px; border-radius: 0 0 12px 12px; background: var(--marine); color: var(--jaune); font-family: var(--font-titre); font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; }
-.brand-fields { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.product { font-size: var(--t-meta); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); padding-left: 6px; }
-.product em { font-style: normal; font-weight: 400; color: var(--muted); text-transform: none; letter-spacing: 0; margin-left: 6px; }
-.name-input { border: 1px solid transparent; background: transparent; border-radius: 6px; padding: 2px 6px; width: 100%; font-weight: 700; font-size: 15px; }
-.name-input:hover, .name-input:focus { border-color: var(--line); background: var(--panel); }
 .gauges { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
 .gauge { display: grid; grid-template-columns: auto auto; column-gap: 8px; row-gap: 3px; align-items: baseline; min-width: 104px; cursor: help; border-radius: 6px; }
 .g-label { font-size: var(--t-meta); color: var(--muted); white-space: nowrap; }
@@ -300,7 +293,6 @@ span.tip-term:not(.gauge):not(.legend):not(.level-count):not(.save):not(.presenc
   .el-chip, .example, .method, .seg { min-height: 40px; }
   .icon-btn { padding: 10px; }
   .fiche-body { padding-bottom: 72px; }
-  .name-input { min-height: 36px; }
   .session { margin-left: 0; flex-wrap: wrap; }
 }
 
@@ -315,10 +307,118 @@ span.tip-term:not(.gauge):not(.legend):not(.level-count):not(.save):not(.presenc
 .tip-box { border-radius: var(--radius) var(--radius) var(--radius-moyen) var(--radius); padding-bottom: 12px; }
 .tip-more { border-radius: 999px; }
 .tip-more:hover, .tip-more:focus-visible { background: var(--jaune); border-color: var(--jaune); color: var(--marine); }
-.fiche-domain, .product { color: var(--marine); }
 .info-body > * { flex: none; }
 .toast { border-radius: 16px; text-align: center; }
 @media (max-width: 900px) {
   .schema { min-width: 520px; align-self: flex-start; }
   .info-table tbody th { white-space: normal; }
 }
+
+/* ---------- Parenté avec Sismo : en-tête, marque, onglets, défilement latéral, fenêtre de fiche ---------- */
+:root { --entete-h: 72px; --lavande: #c9cbe6; --surface-pilule: #f2f3f8; --ombre-carte: 0 5px 10px rgba(17, 17, 86, .08); --ombre-fenetre-active: 0 22px 54px rgba(17, 17, 86, .36), 0 0 0 2px #111156; }
+.lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.topbar { height: var(--entete-h); flex: 0 0 auto; flex-wrap: nowrap; gap: 1.5rem; padding: 0 24px 0 18px; border-bottom: 0; color: var(--marine); box-shadow: 0 2px 8px rgba(17, 17, 86, .08); }
+.marque { align-self: flex-start; display: flex; align-items: center; gap: .6rem; height: calc(var(--entete-h) + 8px); padding: 0 1.4rem 0 1.2rem; background: var(--marine); color: #fff; border-radius: 0 0 24px 24px; flex: 0 0 auto; }
+.marque-symbole { width: 42px; height: 22px; color: var(--jaune); flex: 0 0 auto; }
+.marque h1 { margin: 0; font-family: var(--font-titre); font-weight: 800; font-size: 1.75rem; line-height: 1; letter-spacing: -.01em; white-space: nowrap; }
+.titre-page { min-width: 0; flex: 0 1 auto; }
+.titre-veille { font-family: var(--font-titre); font-weight: 700; font-size: 1.25rem; line-height: 1.2; color: var(--marine); white-space: nowrap; }
+.spaces { align-items: center; gap: .25rem; flex: 0 1 auto; flex-wrap: nowrap; padding: .2rem; border-radius: 999px; background: var(--surface-pilule); min-width: 0; }
+.space-tab { display: inline-flex; align-items: center; gap: .35rem; padding: .4rem .85rem; color: var(--marine); font-family: var(--font-texte); font-size: .82rem; font-weight: 600; white-space: nowrap; min-height: 0; }
+.space-tab:hover { background: rgba(17, 17, 86, .07); color: var(--marine); }
+.space-tab.on, .space-tab.on:hover { background: var(--marine); color: #fff; }
+.o-nb { font-size: .72rem; font-weight: 700; opacity: .7; font-variant-numeric: tabular-nums; }
+.o-aide { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; margin: 0 .2rem; padding: 0; border: 0; border-radius: 50%; background: #fff; color: var(--marine); font-size: .78rem; font-weight: 700; flex: none; }
+.o-aide:hover { background: var(--jaune); }
+.session { flex: 0 0 auto; }
+.save { font-size: .8rem; }
+
+/* Indicateurs : bandeau clair sous l'en-tête. La projection est un aplat lavande, sans hachures. */
+.gauges { padding: 16px 24px 10px 24px; gap: 10px 22px; border-bottom: 1px solid var(--line); }
+.g-bar { height: 8px; background: color-mix(in srgb, var(--marine) 8%, white); }
+.g-bar b, .lg.proj { background: var(--lavande); border: 0; }
+.g-val { font-family: var(--font-titre); color: var(--marine); }
+
+/* Défilement de Sismo, sur le côté */
+.ss { flex: 1; min-width: 0; min-height: 0; display: flex; position: relative; }
+.ss-view { scrollbar-width: none; overscroll-behavior: contain; }
+.ss-view::-webkit-scrollbar { display: none; }
+.ss-rail { flex: none; width: 40px; display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: 18px 0 14px; font-size: .7rem; color: var(--muted); }
+.axe-bout { font-weight: 700; color: var(--marine); cursor: help; font-variant-numeric: tabular-nums; }
+.axe-bout.fin { color: var(--muted); }
+.piste { flex: 1; width: 8px; border-radius: 4px; background: color-mix(in srgb, var(--marine) 10%, white); position: relative; cursor: grab; touch-action: none; }
+.piste::before { content: ""; position: absolute; inset: 0 -9px; }
+.piste.saisi { cursor: grabbing; }
+.piste .defil { position: absolute; left: 0; width: 8px; border-radius: 4px; background: var(--marine); opacity: .55; transition: opacity .15s; pointer-events: none; }
+.piste:hover .defil, .piste.saisi .defil { opacity: .9; }
+.defil-btn { flex: 0 0 auto; width: 26px; height: 26px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--marine) 8%, white); color: var(--marine); }
+.defil-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.defil-btn:hover:not(:disabled) { background: var(--jaune); }
+.defil-btn:disabled { opacity: .35; cursor: default; }
+.ss-rail.sans-defil > * { visibility: hidden; }
+.cat-list, .fiche-body, .info-body, .modal { scrollbar-width: thin; scrollbar-color: var(--lavande) transparent; }
+
+/* Mise en page des espaces */
+.center, .space { padding: 22px 8px 48px 24px; }
+.space-head h2 { font-size: 1.35rem; }
+.catalogue { background: transparent; border-right: 0; width: 310px; }
+.cat-list { padding: 22px 6px 16px 18px; }
+.cat-h { font-size: 1.05rem; }
+.el-card { border-color: var(--line); box-shadow: var(--ombre-carte); padding: 10px 12px; transition: transform .15s, box-shadow .15s; }
+.el-card:hover { background: var(--panel); transform: translateY(-2px); }
+.clauses { border-color: transparent; box-shadow: var(--ombre-carte); }
+.chapter-n { width: 40px; height: 40px; font-size: 1.1rem; font-weight: 800; border-radius: 8px 8px 16px 8px; }
+.chapter-head h3 { font-size: 1.1rem; }
+.level-count { background: var(--surface-pilule); color: var(--marine); border-radius: 999px; padding: 3px 10px; font-size: .75rem; font-weight: 600; white-space: nowrap; }
+.level-count.full { background: var(--jaune); }
+.clause-id { color: var(--marine); }
+.frame, .stage, .col { border-color: transparent; box-shadow: var(--ombre-carte); }
+.col { background: color-mix(in srgb, var(--marine) 5%, white); box-shadow: none; }
+
+/* Sélection : liseré jaune, comme le carreau ouvert de Sismo */
+.el-chip.selected, .el-card.selected, .pj-card.selected { border-color: var(--marine); box-shadow: 0 0 0 3px var(--jaune); }
+
+/* Fenêtre de fiche : une seule à la fois, sans dock */
+.fiche.fenetre { position: fixed; z-index: 60; top: calc(var(--entete-h) + 22px); right: 56px; bottom: auto; left: auto; width: 460px; max-width: calc(100vw - 24px); max-height: calc(100dvh - var(--entete-h) - 40px); display: flex; flex-direction: column; overflow: hidden; background: var(--panel); border: 0; border-radius: var(--radius-fenetre); box-shadow: var(--ombre-fenetre-active); animation: apparaitre 200ms ease-out both; }
+@keyframes apparaitre { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+.fenetre-barre { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "e f" "t t" "m m"; align-items: center; gap: .5rem .2rem; padding: 1rem .7rem 1.1rem 1.4rem; background: var(--marine); color: #fff; }
+.tete-etiquettes { grid-area: e; display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.tag-art { display: inline-block; font-size: .72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: #fff; color: var(--marine); white-space: nowrap; }
+.tag-art.vide { background: transparent; color: #fff; border: 1px dashed var(--lavande); }
+.fenetre .fermer { grid-area: f; width: 40px; height: 40px; border-radius: 50%; color: #fff; align-items: center; justify-content: center; padding: 0; }
+.fenetre .fermer:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+.fenetre .fiche-title { grid-area: t; width: auto; margin: 0 .7rem 0 -6px; padding: 2px 5px; color: #fff; font-size: 1.3rem; line-height: 1.25; }
+.fenetre .fiche-title::placeholder { color: var(--lavande); }
+.fenetre .fiche-title:hover, .fenetre .fiche-title:focus { border-color: rgba(255, 255, 255, .45); }
+.tete-meta { grid-area: m; font-size: .78rem; color: var(--lavande); padding-right: .7rem; }
+.fenetre .fiche-body { flex: 1; overflow-y: auto; padding: .3rem 1.4rem 1.5rem; overscroll-behavior: contain; }
+.fenetre .fiche-section h4 { color: var(--marine); }
+@media (prefers-reduced-motion: reduce) { .fiche.fenetre { animation: none; } .el-card { transition: none; } }
+
+@media (max-width: 1500px) { .titre-page { display: none; } }
+@media (max-width: 1280px) { .space-tab { padding: .35rem .6rem; font-size: .78rem; } .o-nb { display: none; } .topbar { gap: 1rem; } }
+@media (max-width: 1100px) {
+  .topbar { flex-wrap: wrap; height: auto; min-height: var(--entete-h); row-gap: .35rem; padding-bottom: .5rem; }
+  .spaces { order: 3; flex: 1 1 100%; overflow-x: auto; scrollbar-width: none; }
+  .session { margin-left: auto; }
+}
+@media (max-width: 900px) {
+  :root { --entete-h: 56px; }
+  .topbar { padding: 0 12px .45rem 10px; gap: .7rem; }
+  .marque { height: calc(var(--entete-h) + 6px); padding: 0 .8rem; gap: .4rem; border-radius: 0 0 18px 18px; }
+  .marque h1 { font-size: 1.3rem; }
+  .marque-symbole { width: 30px; height: 16px; }
+  .space-tab { flex: 0 0 auto; min-height: 40px; }
+  .main { overflow: auto; }
+  .ss { display: block; flex: none; width: 100%; }
+  .ss-rail { display: none; }
+  .center, .space { padding: 14px 12px 40px; }
+  .catalogue { width: auto; }
+  .cat-list { padding: 4px 12px 12px; }
+  .gauges { padding: 14px 12px 10px; }
+  .fiche.fenetre { top: calc(var(--entete-h) + 10px); right: 0; left: 0; bottom: 0; width: auto; max-width: none; max-height: none; border-radius: var(--radius-fenetre) var(--radius-fenetre) 0 0; }
+  .session { flex-wrap: nowrap; }
+}
+.fiche.fenetre:focus { outline: none; }
+.tete-etiquettes .pill.pjs-actif { background: var(--jaune); color: var(--marine); }

@@ -7,6 +7,8 @@ import {
 import { DEF, FIELD_DEF, STATUS_DEF } from '../data/glossary'
 import Icon from './Icon'
 import Tip, { MoreLink } from './Tip'
+import Fenetre from './Fenetre'
+import SideScroll from './SideScroll'
 
 const MIME = 'application/x-smi-element'
 
@@ -100,7 +102,7 @@ export default function StudioView({ sys, update, notify }: Props) {
         </div>
       </aside>
 
-      <div className="center">
+      <SideScroll className="center" start="4" end="10" startTip="Début du parcours : chapitre 4, contexte de l'organisme." endTip="Fin du parcours : chapitre 10, amélioration.">
         <header className="space-head">
           <div>
             <h2>Système de management de l'innovation</h2>
@@ -205,7 +207,7 @@ export default function StudioView({ sys, update, notify }: Props) {
           )
         })}
         <p className="disclaimer">Les exigences sont reformulées à des fins de travail et ne se substituent ni au texte de l'ISO 56001:2024 ni à un audit. Le suivi est déclaratif et ne vaut pas constat de conformité.</p>
-      </div>
+      </SideScroll>
 
       {selected && (
         <ElementSheet
@@ -311,26 +313,21 @@ function NewElementBox({ draft, setDraft, create }: { draft: Draft; setDraft: (d
 }
 
 function ElementSheet({ el, patch, close, remove }: { el: SysElement; patch: (p: Partial<SysElement>) => void; close: () => void; remove: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.querySelector('.modal-backdrop')) close()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [close])
-  const titleRef = useRef<HTMLInputElement>(null)
-  useEffect(() => { titleRef.current?.focus({ preventScroll: true }) }, [])
   const free = CLAUSES.filter((c) => !el.clauses.includes(c.id))
   return (
-    <aside className="fiche" role="complementary" aria-label="Fiche de l'élément">
-      <div className="fiche-head">
-        <div className="fiche-kicker">
-          <span className="fiche-domain">Fiche élément</span>
-          <button className="icon-btn" aria-label="Fermer la fiche" onClick={close}><Icon name="close" /></button>
-        </div>
-        <input ref={titleRef} className="fiche-title" aria-label="Intitulé de l'élément" value={el.title} placeholder="Élément sans nom" onChange={(e) => patch({ title: e.target.value })} />
-      </div>
-      <div className="fiche-body">
+    <Fenetre
+      label="Fiche de l'élément"
+      tags={<>
+        <span className={`pill st-${el.status}`}>{EL_STATUS_LABEL[el.status]}</span>
+        {el.clauses.length ? el.clauses.map((id) => <span key={id} className="tag-art">Art. {id}</span>) : <span className="tag-art vide">Non rattaché</span>}
+      </>}
+      title={el.title}
+      onTitle={(v) => patch({ title: v })}
+      titleLabel="Intitulé de l'élément"
+      placeholder="Élément sans nom"
+      meta={`Fiche élément · ${el.clauses.length} exigence${el.clauses.length > 1 ? 's' : ''} concernée${el.clauses.length > 1 ? 's' : ''}`}
+      close={close}
+    >
         <section className="fiche-section">
           <h4>Statut</h4>
           <div className="segmented four" role="radiogroup" aria-label="Statut">
@@ -387,7 +384,6 @@ function ElementSheet({ el, patch, close, remove }: { el: SysElement; patch: (p:
             Supprimer l'élément
           </button>
         </section>
-      </div>
-    </aside>
+    </Fenetre>
   )
 }

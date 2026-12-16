@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { SystemV3 } from '../data/model'
 import { emptyStage, EVAL_FIELDS, FRAME_FIELDS, STAGE_FIELDS, STAGES, TEMPLATE, type StageDef } from '../data/process'
+import SideScroll from './SideScroll'
 import Tip, { MoreLink } from './Tip'
 
 interface Props { sys: SystemV3; update: (fn: (s: SystemV3) => SystemV3) => void; openProjects: () => void; notify: (t: string) => void }
@@ -29,7 +30,7 @@ export default function ProcessView({ sys, update, openProjects, notify }: Props
   const filled = (d: StageDef) => STAGE_FIELDS.filter((f) => (d.f[f.key] ?? '').trim()).length
 
   return (
-    <div className="space">
+    <SideScroll className="space">
       <header className="space-head">
         <div>
           <h2>Processus projet d'innovation</h2>
@@ -118,6 +119,6 @@ export default function ProcessView({ sys, update, openProjects, notify }: Props
         </div>
       </section>
       <p className="disclaimer">Les définitions sont reformulées à des fins de travail et ne se substituent pas au texte de l'ISO 56001:2024. Les méthodes proposées sont indicatives.</p>
-    </div>
+    </SideScroll>
   )
 }

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { SystemV3 } from '../data/model'
 import { CATEGORIES, INNOVATION_AXES, newProject, PJ_FIELDS, PJ_STATUS_DEF, PJ_STATUS_LABEL, PJ_STATUSES, SRL, SRL_DEF, STAGES, type Project } from '../data/process'
-import Icon from './Icon'
 import Tip, { MoreLink } from './Tip'
+import Fenetre from './Fenetre'
+import SideScroll from './SideScroll'
 
 const MIME = 'application/x-ei-project'
 interface Props { sys: SystemV3; update: (fn: (s: SystemV3) => SystemV3) => void; notify: (t: string) => void }
@@ -26,7 +27,7 @@ export default function ProjectsView({ sys, update, notify }: Props) {
 
   return (
     <div className={`studio${selected ? ' with-fiche' : ''}`}>
-      <div className="space">
+      <SideScroll className="space">
         <header className="space-head">
           <div>
             <h2>Innovations</h2>
@@ -109,7 +110,7 @@ export default function ProjectsView({ sys, update, notify }: Props) {
           })}
         </div>
         {sys.projects.length === 0 && <p className="empty">Aucune fiche. Créez la première pour constituer le portefeuille.</p>}
-      </div>
+      </SideScroll>
 
       {selected && (
         <ProjectSheet
@@ -125,23 +126,23 @@ export default function ProjectsView({ sys, update, notify }: Props) {
 }
 
 function ProjectSheet({ p, patch, close, remove }: { p: Project; patch: (x: Partial<Project>) => void; close: () => void; remove: () => void }) {
-  const titleRef = useRef<HTMLInputElement>(null)
-  useEffect(() => { titleRef.current?.focus({ preventScroll: true }) }, [])
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [close])
+  const stage = STAGES.findIndex((st) => st.id === p.stage)
+  const cat = CATEGORIES.find((c) => c.id === p.category)
   return (
-    <aside className="fiche" role="complementary" aria-label="Fiche innovation">
-      <div className="fiche-head">
-        <div className="fiche-kicker">
-          <span className="fiche-domain">Fiche innovation</span>
-          <button className="icon-btn" aria-label="Fermer la fiche" onClick={close}><Icon name="close" /></button>
-        </div>
-        <input ref={titleRef} className="fiche-title" aria-label="Intitulé du projet" value={p.title} placeholder="Intitulé du projet" onChange={(e) => patch({ title: e.target.value })} />
-      </div>
-      <div className="fiche-body">
+    <Fenetre
+      label="Fiche innovation"
+      tags={<>
+        <span className={`pill pjs-${p.status}`}>{PJ_STATUS_LABEL[p.status]}</span>
+        {cat && <span className="tag-art">{cat.label}</span>}
+        {p.srl > 0 && <span className="tag-art">SRL {p.srl}</span>}
+      </>}
+      title={p.title}
+      onTitle={(v) => patch({ title: v })}
+      titleLabel="Intitulé du projet"
+      placeholder="Intitulé du projet"
+      meta={`Fiche innovation · étape ${stage + 1}, ${STAGES[stage]?.title ?? ''}`}
+      close={close}
+    >
         <section className="fiche-section">
           <h4>Statut</h4>
           <div className="segmented four" role="radiogroup" aria-label="Statut">
@@ -193,7 +194,6 @@ function ProjectSheet({ p, patch, close, remove }: { p: Project; patch: (x: Part
         <section className="fiche-section">
           <button className="btn danger" onClick={() => { if (window.confirm(`Supprimer le projet « ${p.title.trim() || 'sans intitulé'} » ?`)) remove() }}>Supprimer le projet</button>
         </section>
-      </div>
-    </aside>
+    </Fenetre>
   )
 }
