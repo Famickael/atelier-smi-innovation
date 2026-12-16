@@ -6,7 +6,7 @@ import {
 } from '../data/model'
 import { DEF, FIELD_DEF, STATUS_DEF } from '../data/glossary'
 import Icon from './Icon'
-import Tip, { MoreLink } from './Tip'
+import Tip from './Tip'
 import Fenetre from './Fenetre'
 import SideScroll from './SideScroll'
 
@@ -103,12 +103,7 @@ export default function StudioView({ sys, update, notify }: Props) {
       </aside>
 
       <SideScroll className="center" start="4" end="10" startTip="Début du parcours : chapitre 4, contexte de l'organisme." endTip="Fin du parcours : chapitre 10, amélioration.">
-        <header className="space-head">
-          <div>
-            <h2>Système de management de l'innovation</h2>
-            <p>Le cadre commun à tous les projets : les exigences de l'ISO 56001 et les éléments par lesquels l'organisme y répond. <MoreLink topic="systeme" /></p>
-          </div>
-        </header>
+        <h2 className="lecteur">Système de management de l'innovation</h2>
         {DOMAINS.map((d) => {
           const clauses = CLAUSES.filter((c) => c.domain === d.id)
           const done = clauses.filter((c) => clauseState(sys, c.id) !== 'vide').length

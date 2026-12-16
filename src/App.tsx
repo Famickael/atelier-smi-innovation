@@ -14,10 +14,10 @@ import { loadLocal, saveLocal } from './storage'
 import { applyRow, invite, remoteEnabled, supabase, Sync, type SaveState } from './sync'
 
 type SpaceId = 'systeme' | 'processus' | 'projets'
-const SPACES: { id: SpaceId; label: string; tip: string }[] = [
-  { id: 'systeme', label: 'Système de management de l’innovation', tip: 'Ensemble des éléments par lesquels l’organisme oriente, soutient et améliore son innovation. Il se situe au niveau de l’organisme et vaut pour tous les projets.' },
-  { id: 'processus', label: 'Management de l’innovation', tip: 'Conduite d’une initiative, de l’opportunité à la solution déployée. Il s’applique à un projet : c’est le processus projet d’innovation.' },
-  { id: 'projets', label: 'Innovation', tip: 'Entité nouvelle ou modifiée qui crée de la valeur. C’est le résultat : le produit ou le service issu d’un projet.' },
+const SPACES: { id: SpaceId; label: string; title: string; tip: string }[] = [
+  { id: 'systeme', label: 'Système', title: 'Système de management de l’innovation', tip: 'Ensemble des éléments par lesquels l’organisme oriente, soutient et améliore son innovation. Il se situe au niveau de l’organisme et vaut pour tous les projets.' },
+  { id: 'processus', label: 'Management', title: 'Management de l’innovation', tip: 'Conduite d’une initiative, de l’opportunité à la solution déployée. Il s’applique à un projet : c’est le processus projet d’innovation.' },
+  { id: 'projets', label: 'Innovation', title: 'Innovation', tip: 'Entité nouvelle ou modifiée qui crée de la valeur. C’est le résultat : le produit ou le service issu d’un projet.' },
 ]
 const TOPIC: Record<SpaceId, string> = { systeme: 'systeme', processus: 'processus', projets: 'innovation' }
 
@@ -125,7 +125,7 @@ export default function App() {
           <div className="titre-page"><p className="titre-veille">Démarche Innovation</p></div>
           <nav className="spaces" aria-label="Espaces">
             {SPACES.map((x) => (
-              <button key={x.id} className={`space-tab${space === x.id ? ' on' : ''}`} aria-current={space === x.id ? 'page' : undefined} data-tip={x.tip} data-more={TOPIC[x.id]} onClick={() => setSpace(x.id)}>
+              <button key={x.id} className={`space-tab${space === x.id ? ' on' : ''}`} aria-current={space === x.id ? 'page' : undefined} data-tip={x.tip} data-tip-title={x.title} data-more={TOPIC[x.id]} onClick={() => setSpace(x.id)}>
                 <span className="o-lib">{x.label}</span>{counts[x.id] !== undefined && <span className="o-nb" aria-label={counts[x.id]![1]}>{counts[x.id]![0]}</span>}
               </button>
             ))}

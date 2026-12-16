@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { SystemV3 } from '../data/model'
 import { CATEGORIES, INNOVATION_AXES, newProject, PJ_FIELDS, PJ_STATUS_DEF, PJ_STATUS_LABEL, PJ_STATUSES, SRL, SRL_DEF, STAGES, type Project } from '../data/process'
-import Tip, { MoreLink } from './Tip'
+import Tip from './Tip'
 import Fenetre from './Fenetre'
 import SideScroll from './SideScroll'
 
@@ -29,10 +29,7 @@ export default function ProjectsView({ sys, update, notify }: Props) {
     <div className={`studio${selected ? ' with-fiche' : ''}`}>
       <SideScroll className="space">
         <header className="space-head">
-          <div>
-            <h2>Innovations</h2>
-            <p>Les produits et services issus des projets, en cours ou aboutis. Chaque fiche est positionnée sur une étape du processus et caractérisée par sa nature, son objet, son intensité et son niveau de maturité sociétale. <MoreLink topic="innovation" /></p>
-          </div>
+          <h2 className="lecteur">Innovations</h2>
           <button className="btn primary" onClick={() => add()}><span aria-hidden>+</span> Nouvelle innovation</button>
         </header>
 

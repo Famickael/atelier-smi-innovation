@@ -32,10 +32,7 @@ export default function ProcessView({ sys, update, openProjects, notify }: Props
   return (
     <SideScroll className="space">
       <header className="space-head">
-        <div>
-          <h2>Processus projet d'innovation</h2>
-          <p>Le processus que suit chaque projet, de l'opportunité à la solution déployée. Les cinq étapes reprennent les processus génériques de la partie Réalisation de la norme ; elles s'adaptent à chaque initiative et ne sont pas nécessairement linéaires. <MoreLink topic="processus" /></p>
-        </div>
+        <h2 className="lecteur">Processus projet d'innovation</h2>
         <button className="btn" data-tip="Renseigne les rubriques encore vides avec un processus type fondé sur les bonnes pratiques : centré sur les bénéficiaires, itératif, à seuils décisionnels. Vos saisies ne sont pas modifiées." onClick={applyTemplate}>Appliquer le processus type</button>
       </header>
 

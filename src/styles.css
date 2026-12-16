@@ -485,3 +485,7 @@ button.art { cursor: pointer; font-size: var(--t-small); }
 .gauges.dock .gauge, .gauges.dock .gauge.conf { flex: 1 1 auto; } .gauges.dock .g-label { overflow: visible; }
 @media (max-width: 900px) { .gauges.dock .gauge { flex: 1 1 40%; } .gauges.dock .gauge.conf { flex-basis: 100%; } }
 .session { flex: 0 1 auto; min-width: 0; } .save { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.space-head { justify-content: flex-end; }
+@media (min-width: 1361px) { .titre-page { display: block; } .o-nb { display: inline; } .save-long { position: static; width: auto; height: auto; clip: auto; } }
+@media (min-width: 901px) { .topbar { flex-wrap: nowrap; height: var(--entete-h); padding-bottom: 0; } .spaces { order: 0; flex: 0 0 auto; } .legende { margin-left: auto; } }
+@media (min-width: 901px) and (max-width: 1200px) { .titre-page { display: none; } }
