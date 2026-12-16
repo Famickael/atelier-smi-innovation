@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SystemV3 } from '../data/model'
-import { CATEGORIES, newProject, PJ_FIELDS, PJ_STATUS_DEF, PJ_STATUS_LABEL, PJ_STATUSES, SRL, SRL_DEF, STAGES, type Project } from '../data/process'
+import { CATEGORIES, INNOVATION_AXES, newProject, PJ_FIELDS, PJ_STATUS_DEF, PJ_STATUS_LABEL, PJ_STATUSES, SRL, SRL_DEF, STAGES, type Project } from '../data/process'
 import Icon from './Icon'
-import Tip from './Tip'
+import Tip, { MoreLink } from './Tip'
 
 const MIME = 'application/x-ei-project'
 interface Props { sys: SystemV3; update: (fn: (s: SystemV3) => SystemV3) => void; notify: (t: string) => void }
@@ -29,10 +29,10 @@ export default function ProjectsView({ sys, update, notify }: Props) {
       <div className="space">
         <header className="space-head">
           <div>
-            <h2>Portefeuille de projets d'innovation</h2>
-            <p>Chaque projet est positionné sur une étape du processus et qualifié par une catégorie et un niveau de maturité sociétale.</p>
+            <h2>Innovations</h2>
+            <p>Les produits et services issus des projets, en cours ou aboutis. Chaque fiche est positionnée sur une étape du processus et caractérisée par sa nature, son objet, son intensité et son niveau de maturité sociétale. <MoreLink topic="innovation" /></p>
           </div>
-          <button className="btn primary" onClick={() => add()}><span aria-hidden>+</span> Nouveau projet</button>
+          <button className="btn primary" onClick={() => add()}><span aria-hidden>+</span> Nouvelle innovation</button>
         </header>
 
         <div className="pf-bar">
@@ -95,6 +95,7 @@ export default function ProjectsView({ sys, update, notify }: Props) {
                         <span className="el-card-meta">
                           <span className="badge badge-cat">{CATEGORIES.find((c) => c.id === p.category)?.label}</span>
                           <span className="badge badge-srl" data-tip={p.srl ? `SRL ${p.srl} : ${SRL[p.srl]}.` : 'Niveau de maturité sociétale non évalué.'}>{p.srl ? `SRL ${p.srl}` : 'SRL n. é.'}</span>
+                          {p.f.intensite && <span className="badge badge-int">{p.f.intensite}</span>}
                           {p.status !== 'actif' && <span className={`pill pjs-${p.status}`} data-tip={PJ_STATUS_DEF[p.status]}>{PJ_STATUS_LABEL[p.status]}</span>}
                         </span>
                         {(p.f.echeance ?? '').trim() && <span className="pj-next">Prochaine décision : {p.f.echeance}</span>}
@@ -102,12 +103,12 @@ export default function ProjectsView({ sys, update, notify }: Props) {
                     </li>
                   ))}
                 </ul>
-                <button className="el-chip add" onClick={() => add(st.id)}>+ Nouveau projet à cette étape</button>
+                <button className="el-chip add" onClick={() => add(st.id)}>+ Nouvelle fiche à cette étape</button>
               </section>
             )
           })}
         </div>
-        {sys.projects.length === 0 && <p className="empty">Aucun projet. Créez la première fiche pour constituer le portefeuille.</p>}
+        {sys.projects.length === 0 && <p className="empty">Aucune fiche. Créez la première pour constituer le portefeuille.</p>}
       </div>
 
       {selected && (
@@ -132,10 +133,10 @@ function ProjectSheet({ p, patch, close, remove }: { p: Project; patch: (x: Part
     return () => window.removeEventListener('keydown', onKey)
   }, [close])
   return (
-    <aside className="fiche" role="complementary" aria-label="Fiche projet">
+    <aside className="fiche" role="complementary" aria-label="Fiche innovation">
       <div className="fiche-head">
         <div className="fiche-kicker">
-          <span className="fiche-domain">Fiche projet</span>
+          <span className="fiche-domain">Fiche innovation</span>
           <button className="icon-btn" aria-label="Fermer la fiche" onClick={close}><Icon name="close" /></button>
         </div>
         <input ref={titleRef} className="fiche-title" aria-label="Intitulé du projet" value={p.title} placeholder="Intitulé du projet" onChange={(e) => patch({ title: e.target.value })} />
@@ -164,8 +165,17 @@ function ProjectSheet({ p, patch, close, remove }: { p: Project; patch: (x: Part
               {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
           </label>
+          {INNOVATION_AXES.map((ax) => (
+            <label key={ax.key} className="field">
+              <span><Tip more="innovation" text={`${ax.label} : ${ax.def.toLowerCase()} ${ax.options.map((o) => `${o.label} : ${o.def}`).join(' ')}`}>{ax.label}</Tip></span>
+              <select className="select wide" value={p.f[ax.key] ?? ''} onChange={(e) => patch({ f: { ...p.f, [ax.key]: e.target.value } })}>
+                <option value="">Non caractérisée</option>
+                {ax.options.map((o) => <option key={o.label} value={o.label}>{o.label}</option>)}
+              </select>
+            </label>
+          ))}
           <label className="field">
-            <span><Tip text={SRL_DEF}>Niveau de maturité sociétale (SRL)</Tip></span>
+            <span><Tip more="innovation" text={SRL_DEF}>Niveau de maturité sociétale (SRL)</Tip></span>
             <select className="select wide" value={p.srl} onChange={(e) => patch({ srl: Number(e.target.value) })}>
               {SRL.map((label, n) => <option key={n} value={n}>{n ? `SRL ${n} · ${label}` : label}</option>)}
             </select>

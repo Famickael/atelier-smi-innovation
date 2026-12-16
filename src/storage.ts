@@ -67,7 +67,7 @@ const strMap = (v: unknown) => {
   if (v && typeof v === 'object') for (const [k, x] of Object.entries(v as Record<string, unknown>)) if (typeof x === 'string' && x) out[k] = x
   return out
 }
-const STAGE_IDS = new Set([...STAGES.map((x) => x.id), 'cadre'])
+const STAGE_IDS = new Set([...STAGES.map((x) => x.id), 'cadre', 'evaluation'])
 
 function cleanProcess(v: unknown): Record<string, StageDef> {
   const out: Record<string, StageDef> = {}

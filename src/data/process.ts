@@ -145,3 +145,120 @@ export const PJ_FIELDS: { key: string; label: string; hint: string; tip: string 
 
 export interface Project { id: string; title: string; category: string; stage: string; srl: number; status: PjStatus; f: Record<string, string> }
 export const newProject = (title: string, stage = STAGES[0].id): Project => ({ id: uid(), title, category: CATEGORIES[0].id, stage, srl: 0, status: 'actif', f: {} })
+
+// ───────── Processus type (bonnes pratiques), proposé comme point de départ
+
+/** Processus type de conduite d'un projet d'innovation : itératif, centré sur les bénéficiaires, à seuils décisionnels. */
+export const TEMPLATE: Record<string, StageDef> = {
+  cadre: {
+    f: {
+      perimetre: 'Toute initiative visant une offre, un outil ou une organisation nouvelle ou significativement améliorée. Parcours allégé pour les initiatives de faible enjeu ; retours en arrière autorisés entre étapes.',
+      pilotage: 'Comité de portefeuille, à fréquence trimestrielle : arbitrage des priorités, allocation des ressources, décisions de poursuite, de répétition ou d’interruption.',
+      externe: 'Cahier des charges, critères de sélection, propriété des résultats et points de contrôle définis avant tout engagement avec un prestataire ou un partenaire.',
+    },
+    methods: [],
+  },
+  opportunites: {
+    f: {
+      finalite: 'Disposer d’opportunités caractérisées, étayées par des éclairages de terrain, et priorisées.',
+      activites: '1. Veille et recueil des signaux.\n2. Exploration auprès des bénéficiaires (entretiens, observation).\n3. Formulation du problème à résoudre.\n4. Priorisation au regard de la stratégie.',
+      livrables: 'Synthèse des éclairages ; fiche opportunité (problème, publics, enjeux, valeur attendue).',
+      criteres: 'Problème avéré et documenté ; publics identifiés ; alignement avec la stratégie d’innovation ; sponsor désigné.',
+      decision: 'Comité de portefeuille, sur proposition du pilote.',
+    },
+    methods: ['Veille et analyse des tendances', 'Entretiens et observation des usages', 'Cartographie des parties intéressées'],
+  },
+  concepts: {
+    f: {
+      finalite: 'Disposer d’un ou de plusieurs concepts décrits, assortis d’une proposition de valeur et d’hypothèses critiques.',
+      activites: '1. Idéation en groupe pluridisciplinaire (phase divergente).\n2. Sélection sur critères partagés (phase convergente).\n3. Formalisation du concept et de sa proposition de valeur.\n4. Identification des hypothèses critiques.',
+      livrables: 'Fiche concept ; proposition de valeur ; liste hiérarchisée des hypothèses critiques.',
+      criteres: 'Concept compréhensible par un tiers ; valeur pour le bénéficiaire explicitée ; hypothèses critiques identifiées ; plan de test esquissé.',
+      decision: 'Sponsor du projet, après avis de l’équipe Études & Innovation.',
+    },
+    methods: ['Atelier d’idéation', 'Conception centrée utilisateur', 'Canevas de proposition de valeur', 'Grille de sélection multicritère', 'Fiche concept'],
+  },
+  validation: {
+    f: {
+      finalite: 'Réduire l’incertitude : établir, à moindre coût, la désirabilité, la faisabilité et la viabilité du concept.',
+      activites: '1. Conception des tests, hypothèse par hypothèse.\n2. Prototypage rapide.\n3. Expérimentation auprès d’un panel de bénéficiaires.\n4. Analyse des enseignements, ajustement ou abandon.',
+      livrables: 'Protocole et résultats de test ; prototype ; note de faisabilité ; évaluation ex ante des effets attendus.',
+      criteres: 'Hypothèses critiques confirmées ou concept ajusté ; faisabilité établie ; effets attendus estimés ; ressources de développement identifiées.',
+      decision: 'Comité de portefeuille : poursuivre, répéter l’étape ou interrompre.',
+    },
+    methods: ['Test d’hypothèses', 'Maquette ou prototype', 'Expérimentation terrain', 'Étude de faisabilité', 'Évaluation d’impact ex ante'],
+  },
+  developpement: {
+    f: {
+      finalite: 'Disposer d’une solution opérationnelle et des conditions de son déploiement.',
+      activites: '1. Développement par cycles courts, avec retours réguliers des utilisateurs.\n2. Pilote en conditions réelles.\n3. Préparation du déploiement : organisation, formation, support.\n4. Traitement des risques et des questions de propriété intellectuelle.',
+      livrables: 'Solution éprouvée en pilote ; dossier de décision ; plan de déploiement et de conduite du changement.',
+      criteres: 'Résultats du pilote conformes aux attendus ; modèle économique soutenable ; équipes d’exploitation prêtes ; risques majeurs traités.',
+      decision: 'Direction, sur présentation du dossier de décision.',
+    },
+    methods: ['Gestion de projet itérative', 'Pilote en conditions réelles', 'Dossier de décision', 'Plan de conduite du changement', 'Analyse des risques'],
+  },
+  deploiement: {
+    f: {
+      finalite: 'Mettre la solution à disposition de tous les publics visés, en mesurer l’adoption et la valeur, capitaliser.',
+      activites: '1. Généralisation progressive.\n2. Accompagnement des utilisateurs.\n3. Mesure de l’adoption et de la valeur créée.\n4. Retour d’expérience et transfert à l’exploitation.',
+      livrables: 'Bilan de déploiement ; tableau de suivi de l’adoption ; retour d’expérience ; évaluation ex post.',
+      criteres: 'Taux d’adoption et valeur créée au niveau attendu ; exploitation courante assurée ; enseignements partagés.',
+      decision: 'Comité de portefeuille : clôture du projet et versement des enseignements au portefeuille.',
+    },
+    methods: ['Plan de passage à l’échelle', 'Accompagnement des utilisateurs', 'Mesure de l’adoption', 'Évaluation de la valeur créée', 'Retour d’expérience'],
+  },
+  evaluation: {
+    f: {
+      logique: 'Ressources mobilisées → activités conduites → réalisations (ce qui est produit) → résultats (effets directs sur les bénéficiaires) → impacts (effets à plus long terme).',
+      questions: 'Le projet répond-il à un besoin avéré ? Les résultats visés sont-ils atteints ? À quel coût ? Quels effets, attendus ou non, au-delà des bénéficiaires directs ?',
+      criteres: 'Pertinence, cohérence, efficacité, efficience, impact, durabilité.',
+      temps: 'Ex ante à l’étape de validation ; en continu pendant le développement et le pilote ; ex post six à douze mois après le déploiement.',
+      methode: 'Indicateurs de réalisation, de résultat et d’impact définis dès la conception ; enquêtes et entretiens auprès des bénéficiaires ; comparaison avec la situation de référence.',
+      usage: 'Conclusions présentées au comité de portefeuille et versées à la revue de direction ; enseignements réinvestis dans les projets suivants.',
+    },
+    methods: [],
+  },
+}
+
+export const EVAL_FIELDS: { key: string; label: string; hint: string; tip: string }[] = [
+  { key: 'logique', label: 'Logique d’intervention', hint: 'Enchaînement ressources, activités, réalisations, résultats, impacts.', tip: 'Logique d’intervention (ou théorie du changement) : enchaînement supposé par lequel les ressources et les activités d’un projet produisent des réalisations, puis des résultats et des impacts. Elle rend explicites les hypothèses à vérifier.' },
+  { key: 'questions', label: 'Questions évaluatives', hint: 'Questions auxquelles l’évaluation doit répondre.', tip: 'Questions précises, formulées à l’avance, auxquelles l’évaluation doit répondre. Elles bornent le travail et orientent le choix des indicateurs.' },
+  { key: 'criteres', label: 'Critères d’évaluation', hint: 'Pertinence, cohérence, efficacité, efficience, impact, durabilité.', tip: 'Critères usuels de l’évaluation des politiques publiques. Pertinence : réponse à un besoin réel. Cohérence : articulation avec les autres actions. Efficacité : atteinte des objectifs. Efficience : résultats au regard des moyens. Impact : effets plus larges, attendus ou non. Durabilité : maintien des effets dans le temps.' },
+  { key: 'temps', label: 'Temps de l’évaluation', hint: 'Ex ante, en continu, ex post.', tip: 'Ex ante : avant la décision, pour estimer les effets attendus. In itinere : pendant la mise en œuvre, pour ajuster. Ex post : après, pour apprécier les effets réels.' },
+  { key: 'methode', label: 'Indicateurs et méthodes', hint: 'Indicateurs, sources, modalités de recueil.', tip: 'Indicateurs de réalisation (ce qui est produit), de résultat (effets directs) et d’impact (effets à terme), avec leurs sources et la situation de référence.' },
+  { key: 'usage', label: 'Utilisation des conclusions', hint: 'Destinataires, décisions attendues, capitalisation.', tip: 'Instances destinataires et décisions que l’évaluation doit éclairer. Une évaluation vaut par l’usage qui en est fait.' },
+]
+
+// ───────── Caractérisation d'une innovation : nature, objet, intensité
+
+export const INNOVATION_AXES: { key: string; label: string; def: string; options: { label: string; def: string }[] }[] = [
+  {
+    key: 'nature', label: 'Nature', def: 'Ce sur quoi repose la nouveauté.',
+    options: [
+      { label: 'Technologique', def: 'Repose sur une technologie nouvelle ou sur un usage nouveau d’une technologie existante.' },
+      { label: 'D’usage', def: 'Change la manière dont les bénéficiaires utilisent un produit ou un service, sans rupture technologique.' },
+      { label: 'Sociale', def: 'Répond à un besoin social mal satisfait, souvent avec les bénéficiaires eux-mêmes.' },
+      { label: 'Organisationnelle', def: 'Transforme les méthodes de travail, les processus ou la répartition des responsabilités.' },
+      { label: 'De modèle économique', def: 'Modifie la façon de créer, de délivrer ou de financer la valeur.' },
+    ],
+  },
+  {
+    key: 'objet', label: 'Objet', def: 'Ce qui est nouveau ou significativement amélioré.',
+    options: [
+      { label: 'Produit', def: 'Bien matériel ou numérique mis à disposition des bénéficiaires.' },
+      { label: 'Service', def: 'Prestation rendue aux bénéficiaires.' },
+      { label: 'Procédé', def: 'Manière de produire ou de délivrer un produit ou un service.' },
+      { label: 'Organisation', def: 'Structure, pratiques de gestion, relations de travail.' },
+      { label: 'Commercialisation', def: 'Manière de faire connaître, de distribuer ou de tarifer l’offre.' },
+    ],
+  },
+  {
+    key: 'intensite', label: 'Intensité', def: 'Degré de nouveauté par rapport à l’existant.',
+    options: [
+      { label: 'Incrémentale', def: 'Amélioration progressive de l’existant ; incertitude faible.' },
+      { label: 'Adjacente', def: 'Extension d’un savoir-faire à un nouveau public ou à un nouvel usage ; incertitude moyenne.' },
+      { label: 'De rupture', def: 'Proposition sans équivalent, qui modifie les usages ou les règles du secteur ; incertitude forte.' },
+    ],
+  },
+]

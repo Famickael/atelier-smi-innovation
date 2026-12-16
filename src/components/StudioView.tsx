@@ -6,7 +6,7 @@ import {
 } from '../data/model'
 import { DEF, FIELD_DEF, STATUS_DEF } from '../data/glossary'
 import Icon from './Icon'
-import Tip from './Tip'
+import Tip, { MoreLink } from './Tip'
 
 const MIME = 'application/x-smi-element'
 
@@ -101,6 +101,12 @@ export default function StudioView({ sys, update, notify }: Props) {
       </aside>
 
       <div className="center">
+        <header className="space-head">
+          <div>
+            <h2>Système de management de l'innovation</h2>
+            <p>Le cadre commun à tous les projets : les exigences de l'ISO 56001 et les éléments par lesquels l'organisme y répond. <MoreLink topic="systeme" /></p>
+          </div>
+        </header>
         {DOMAINS.map((d) => {
           const clauses = CLAUSES.filter((c) => c.domain === d.id)
           const done = clauses.filter((c) => clauseState(sys, c.id) !== 'vide').length
@@ -109,7 +115,7 @@ export default function StudioView({ sys, update, notify }: Props) {
               <header className="chapter-head">
                 <span className="chapter-n">{d.clause}</span>
                 <div>
-                  <h2><Tip text={d.plain}>{d.title}</Tip></h2>
+                  <h3><Tip text={d.plain}>{d.title}</Tip></h3>
                   <p>{d.question}</p>
                 </div>
                 <Tip focusable={false} className={`level-count${done === clauses.length ? ' full' : ''}`} text="Nombre d'exigences du chapitre auxquelles au moins un élément du système est rattaché, quel que soit son statut.">{done} / {clauses.length} exigences adressées</Tip>
@@ -163,13 +169,13 @@ export default function StudioView({ sys, update, notify }: Props) {
                       {isOpen && (
                         <div className="clause-body">
                           <div>
-                            <h3><Tip text={DEF.exigence}>Exigence</Tip></h3>
+                            <h4><Tip text={DEF.exigence}>Exigence</Tip></h4>
                             <p>{c.expect}</p>
-                            <h3><Tip text={DEF.preuves}>Points de contrôle</Tip></h3>
+                            <h4><Tip text={DEF.preuves}>Points de contrôle</Tip></h4>
                             <ul className="points">{c.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
                           </div>
                           <div>
-                            <h3><Tip text={DEF.dispositifs}>Exemples d'éléments</Tip></h3>
+                            <h4><Tip text={DEF.dispositifs}>Exemples d'éléments</Tip></h4>
                             <div className="examples">
                               {examplesFor(c.id).map((x) => (
                                 <button key={x.title} className="example" title={x.desc} onClick={() => {

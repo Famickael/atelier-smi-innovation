@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import Icon from './components/Icon'
+import InfoModal from './components/InfoModal'
 import Login from './components/Login'
 import StudioView from './components/StudioView'
 import ProcessView from './components/ProcessView'
@@ -13,10 +14,11 @@ import { applyRow, invite, remoteEnabled, supabase, Sync, type SaveState } from 
 
 type SpaceId = 'systeme' | 'processus' | 'projets'
 const SPACES: { id: SpaceId; label: string; tip: string }[] = [
-  { id: 'systeme', label: 'Système de management de l’innovation', tip: 'Le système dans son ensemble : les exigences de l’ISO 56001 (articles 4 à 10) et les éléments qui y répondent.' },
-  { id: 'processus', label: 'Management de l’innovation', tip: 'Le processus d’innovation de l’organisme : étapes, critères de passage, instances et méthodes (article 8 de la norme).' },
-  { id: 'projets', label: 'Projets d’innovation', tip: 'Le portefeuille des initiatives : positionnement sur le processus, catégorie, niveau de maturité sociétale, fiche projet.' },
+  { id: 'systeme', label: 'Système de management de l’innovation', tip: 'Ensemble des éléments par lesquels l’organisme oriente, soutient et améliore son innovation. Il se situe au niveau de l’organisme et vaut pour tous les projets.' },
+  { id: 'processus', label: 'Management de l’innovation', tip: 'Conduite d’une initiative, de l’opportunité à la solution déployée. Il s’applique à un projet : c’est le processus projet d’innovation.' },
+  { id: 'projets', label: 'Innovation', tip: 'Entité nouvelle ou modifiée qui crée de la valeur. C’est le résultat : le produit ou le service issu d’un projet.' },
 ]
+const TOPIC: Record<SpaceId, string> = { systeme: 'systeme', processus: 'processus', projets: 'innovation' }
 
 const hhmm = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
@@ -28,6 +30,12 @@ export default function App() {
   const [others, setOthers] = useState<string[]>([])
   const [toast, setToast] = useState<string | null>(null)
   const [account, setAccount] = useState(false)
+  const [info, setInfo] = useState<string | null>(null)
+  useEffect(() => {
+    const on = (e: Event) => setInfo((e as CustomEvent<string>).detail)
+    window.addEventListener('ei-info', on)
+    return () => window.removeEventListener('ei-info', on)
+  }, [])
   const [space, setSpace] = useState<SpaceId>(() => (SPACES.some((x) => x.id === location.hash.slice(1)) ? (location.hash.slice(1) as SpaceId) : 'systeme'))
   const sync = useRef<Sync | null>(null)
   const first = useRef(true)
@@ -117,7 +125,7 @@ export default function App() {
           </div>
           <nav className="spaces" aria-label="Espaces">
             {SPACES.map((x) => (
-              <button key={x.id} className={`space-tab${space === x.id ? ' on' : ''}`} aria-current={space === x.id ? 'page' : undefined} data-tip={x.tip} onClick={() => setSpace(x.id)}>{x.label}</button>
+              <button key={x.id} className={`space-tab${space === x.id ? ' on' : ''}`} aria-current={space === x.id ? 'page' : undefined} data-tip={x.tip} data-more={TOPIC[x.id]} onClick={() => setSpace(x.id)}>{x.label}</button>
             ))}
           </nav>
           <div className="session">
@@ -163,12 +171,13 @@ export default function App() {
 
         <main className="main">
           {space === 'systeme' && <StudioView sys={sys} update={update} notify={notify} />}
-          {space === 'processus' && <ProcessView sys={sys} update={update} openProjects={() => setSpace('projets')} />}
+          {space === 'processus' && <ProcessView sys={sys} update={update} openProjects={() => setSpace('projets')} notify={notify} />}
           {space === 'projets' && <ProjectsView sys={sys} update={update} notify={notify} />}
         </main>
       </div>
       {locked && <Login />}
       {toast && <div className="toast" role="status">{toast}</div>}
+      {info && <InfoModal topic={info} close={() => setInfo(null)} />}
       <TipLayer />
     </div>
   )
