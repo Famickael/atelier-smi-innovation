@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { blockById, LEVEL_LABEL, STATUS_LABEL } from '../data/blocks'
 import { INDICATORS } from '../data/impacts'
 import { questionsFor } from '../data/questions'
+import Icon from './Icon'
 import type { BrickData, Status } from '../data/types'
 
 const STATUSES: Status[] = ['a-concevoir', 'en-cours', 'en-place']
@@ -65,7 +66,6 @@ export default function BrickWizard({ data, save, cancel }: Props) {
         }}
       >
         <header className="wiz-head">
-          <span className="wiz-kicker">Nouvelle brique dans votre système</span>
           {def ? <h3>{def.title}</h3> : <input className="input wiz-title" aria-label="Nom de la brique" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} />}
           {def && (
             <>
@@ -75,7 +75,7 @@ export default function BrickWizard({ data, save, cancel }: Props) {
                 <span className="wiz-proj">
                   Projection :
                   {INDICATORS.filter((i) => def.impact[i.id] > 0).map((i) => (
-                    <span key={i.id} className={`chip ind-${i.id}`}><span aria-hidden>{i.icon}</span> {i.title} +{def.impact[i.id]}</span>
+                    <span key={i.id} className={`chip ind-${i.id}`}><Icon name={i.id} size={13} /> {i.title} +{def.impact[i.id]}</span>
                   ))}
                 </span>
               </p>

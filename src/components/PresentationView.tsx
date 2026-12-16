@@ -4,6 +4,7 @@ import { CLAUSES, LEVELS, PRINCIPLES } from '../data/clauses'
 import { questionsFor } from '../data/questions'
 import { INDICATORS } from '../data/impacts'
 import { computeCoverage, computeIndicators, computeSuggestions, coverageStats } from '../data/logic'
+import Icon from './Icon'
 import type { SystemState } from '../data/types'
 
 type Audience = 'public' | 'direction'
@@ -89,8 +90,8 @@ export default function PresentationView({ state }: { state: SystemState }) {
             <span>{current + 1} / {slides.length}</span>
           </footer>
         </article>
-        <button className="nav prev no-print" aria-label="Diapositive précédente" disabled={current === 0} onClick={() => go(-1)}>‹</button>
-        <button className="nav next no-print" aria-label="Diapositive suivante" disabled={current === slides.length - 1} onClick={() => go(1)}>›</button>
+        <button className="nav prev no-print" aria-label="Diapositive précédente" disabled={current === 0} onClick={() => go(-1)}><Icon name="left" size={22} /></button>
+        <button className="nav next no-print" aria-label="Diapositive suivante" disabled={current === slides.length - 1} onClick={() => go(1)}><Icon name="right" size={22} /></button>
       </div>
 
       <div className="thumbs no-print" role="tablist" aria-label="Diapositives">
@@ -295,7 +296,7 @@ function buildSlides(state: SystemState, audience: Audience): Slide[] {
               const ind = INDICATORS.find((i) => i.id === sc.id)!
               return (
                 <div key={sc.id} className={`gate-ind ind-${sc.id}`}>
-                  <span className="gi-label"><span aria-hidden>{ind.icon}</span> {ind.title}</span>
+                  <span className="gi-label"><Icon name={ind.id} /> {ind.title}</span>
                   <span className="g-bar"><b style={{ width: `${Math.min(sc.design, 100)}%` }} /><i style={{ width: `${Math.min(sc.real, 100)}%` }} /></span>
                   <span className="gi-val">{sc.real} % <small>/ {sc.design} %</small></span>
                 </div>

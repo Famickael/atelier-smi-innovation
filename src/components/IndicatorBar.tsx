@@ -1,5 +1,6 @@
 import { INDICATORS } from '../data/impacts'
 import { computeCoverage, computeIndicators, coverageStats } from '../data/logic'
+import Icon from './Icon'
 import type { SystemState } from '../data/types'
 
 export default function IndicatorBar({ state, openDiagnostic }: { state: SystemState; openDiagnostic: () => void }) {
@@ -16,7 +17,7 @@ export default function IndicatorBar({ state, openDiagnostic }: { state: SystemS
         const ind = INDICATORS.find((i) => i.id === sc.id)!
         return (
           <div key={sc.id} className={`gauge ind-${sc.id}`} title={`${ind.plain} Réel : ${sc.real} %. Projection : ${sc.design} %.`}>
-            <span className="g-label"><span aria-hidden>{ind.icon}</span> {ind.title}</span>
+            <span className="g-label"><Icon name={ind.id} size={14} /> {ind.title}</span>
             <span className="g-val">{sc.real} % <small>/ {sc.design} %</small></span>
             <span className="g-bar"><b style={{ width: `${Math.min(sc.design, 100)}%` }} /><i style={{ width: `${Math.min(sc.real, 100)}%` }} /></span>
           </div>

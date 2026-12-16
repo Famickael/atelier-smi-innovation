@@ -9,6 +9,7 @@ import PresentationView from './components/PresentationView'
 import PromptModal from './components/PromptModal'
 import IndicatorBar from './components/IndicatorBar'
 import DiagnosticModal from './components/DiagnosticModal'
+import Icon from './components/Icon'
 import BrickWizard from './components/BrickWizard'
 
 type View = 'studio' | 'conformite' | 'presentation'
@@ -40,6 +41,24 @@ export default function App() {
       window.removeEventListener('pagehide', flush)
       document.removeEventListener('visibilitychange', onVis)
     }
+  }, [])
+
+  // Flèches du clavier dans les groupes d'onglets et de choix.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement
+      const role = el.getAttribute?.('role')
+      if ((role !== 'tab' && role !== 'radio') || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return
+      const group = el.closest('[role=tablist], [role=radiogroup]')
+      if (!group) return
+      const items = Array.from(group.querySelectorAll<HTMLElement>(`[role=${role}]`))
+      const next = items[(items.indexOf(el) + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length]
+      e.preventDefault()
+      next.focus()
+      next.click()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [])
 
   useEffect(() => {
@@ -160,6 +179,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <h1 className="sr-only">IM Studio, Innovation Management Studio</h1>
       <header className="topbar">
         <div className="brand">
           <span className="logo" aria-hidden>IM</span>
@@ -199,7 +219,7 @@ export default function App() {
           }}
         >
           <button className="btn" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
-            Fichier ▾
+            Fichier <Icon name="down" size={14} />
           </button>
           {menuOpen && (
             <>

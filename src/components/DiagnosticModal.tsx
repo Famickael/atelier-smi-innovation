@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { blockById } from '../data/blocks'
 import { INDICATORS } from '../data/impacts'
 import { designReview } from '../data/logic'
+import Icon from './Icon'
 import type { SystemState } from '../data/types'
 
 export default function DiagnosticModal({ state, onClose, addBrick }: { state: SystemState; onClose: () => void; addBrick: (defId: string) => void }) {
@@ -29,7 +30,7 @@ export default function DiagnosticModal({ state, onClose, addBrick }: { state: S
               const ind = INDICATORS.find((i) => i.id === sc.id)!
               return (
                 <div key={sc.id} className={`gate-ind ind-${sc.id}`}>
-                  <span className="gi-label"><span aria-hidden>{ind.icon}</span> {ind.title}</span>
+                  <span className="gi-label"><Icon name={ind.id} /> {ind.title}</span>
                   <span className="g-bar"><b style={{ width: `${Math.min(sc.design, 100)}%` }} /><i style={{ width: `${Math.min(sc.real, 100)}%` }} /></span>
                   <span className="gi-val">{sc.real} % <small>/ {sc.design} %</small></span>
                 </div>

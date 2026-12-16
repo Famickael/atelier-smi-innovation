@@ -4,6 +4,7 @@ import { LEVELS, levelOfDomain, PROCESS_CHAIN } from '../data/clauses'
 import { INDICATORS } from '../data/impacts'
 import { isDescribed } from '../data/logic'
 import type { BlockDef, BrickData, DomainId, LevelId, SystemState } from '../data/types'
+import Icon from './Icon'
 import Fiche from './Fiche'
 
 const MIME = 'application/x-smi-brick'
@@ -28,7 +29,7 @@ function ImpactChips({ def }: { def: BlockDef }) {
     <span className="chips">
       {INDICATORS.filter((i) => def.impact[i.id] > 0).map((i) => (
         <span key={i.id} className={`chip ind-${i.id}`} title={`${i.title} : +${def.impact[i.id]}`}>
-          <span aria-hidden>{i.icon}</span>+{def.impact[i.id]}
+          <Icon name={i.id} size={12} />+{def.impact[i.id]}
         </span>
       ))}
     </span>
@@ -123,7 +124,7 @@ export default function StudioView(p: Props) {
             )
           })}
           <button role="tab" aria-selected={!q && tab === 'tout'} className={`rail-tab${!q && tab === 'tout' ? ' on' : ''}`} onClick={() => { setTab('tout'); setQuery('') }}>
-            <span className="rail-n">∑</span>
+            <span className="rail-n"><Icon name="all" size={12} /></span>
             <span className="rail-t">Tout le catalogue</span>
             <span className="rail-c">{remaining.length} à ajouter</span>
           </button>
@@ -149,7 +150,7 @@ export default function StudioView(p: Props) {
                   onClick={() => { setCatOpen(false); p.addBrick(b.id) }}
                   title={b.summary}
                 >
-                  <span className="cat-title">{b.title}</span>
+                  <span className="cat-title"><i className="lvl-dot" />{b.title}</span>
                   <span className="cat-meta">
                     <span className={`badge badge-${b.level}`}>{LEVEL_LABEL[b.level]}</span>
                     <ImpactChips def={b} />
@@ -222,7 +223,7 @@ export default function StudioView(p: Props) {
                     <div className="chain" aria-label="Chaîne de réalisation">
                       {chain.map((n, i) => (
                         <span className="chain-step" key={n.id}>
-                          {i > 0 && <span className="chain-arrow" aria-hidden>→</span>}
+                          {i > 0 && <span className="chain-arrow"><Icon name="arrow" /></span>}
                           {brickCard(n)}
                         </span>
                       ))}

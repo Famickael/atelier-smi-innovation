@@ -45,6 +45,17 @@ Designer UI/UX, responsable innovation, spécialiste ISO 56001. Appliqué : refo
 - Calendrier des instances et vue par semestre.
 - Limiter le questionnaire à l'état et au responsable.
 
+## Passe de design (16/12/2026)
+
+Appliquée avec les skills installés (critique de design et audit d'accessibilité du plugin Design d'Anthropic, skill personnel « site propre »). La charte existante prime ; seuls les contrôles ont été appliqués.
+
+- Toutes les couleurs passent par des variables dans `:root` de `src/styles.css` ; 87 règles mortes retirées.
+- Contrastes AA mesurés sur six écrans (script Playwright) : aucun échec restant. Bleu d'action assombri (#3B6392), vert, ambre et rouge de texte assombris.
+- Texte de 12 px au minimum, corps à 15 px, champs à 16 px sur mobile. Écart assumé au socle (16 px) : surface dense de type « agir ».
+- Une seule famille d'icônes en SVG (`components/Icon.tsx`) ; plus d'emoji ni de caractère en guise d'icône.
+- Plus de barre colorée sur un seul côté des blocs arrondis : bordure complète et en-tête teinté.
+- Clavier : flèches dans les onglets et les groupes de choix, titre de page pour lecteurs d'écran, cibles de 44 px sur mobile, `prefers-reduced-motion`.
+
 ## Mise en ligne
 
 GitHub Pages sert la branche `gh-pages`, qui ne contient que `index.html` (copie de `dist/index.html`).

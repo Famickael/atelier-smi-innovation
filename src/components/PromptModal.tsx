@@ -37,7 +37,7 @@ export default function PromptModal({ text, onClose }: { text: string; onClose: 
         <textarea ref={ref} className="textarea prompt" readOnly value={text} rows={14} />
         <div className="modal-actions">
           <button className="btn" onClick={onClose}>Fermer</button>
-          <button className="btn primary" onClick={copy}>{copied ? 'Copié ✓' : 'Copier'}</button>
+          <button className="btn primary" onClick={copy}>{copied ? 'Copié' : 'Copier'}</button>
         </div>
       </div>
     </div>

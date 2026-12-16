@@ -3,6 +3,7 @@ import { blockById, LEVEL_LABEL, STATUS_LABEL } from '../data/blocks'
 import { clauseById, DOMAINS, LEVELS as SYSTEM_LEVELS, levelOfDomain } from '../data/clauses'
 import { buildPrompt, toolSuggestionsFor, uid } from '../data/logic'
 import { questionsFor } from '../data/questions'
+import Icon from './Icon'
 import type { BrickData, DomainId, Level, Status, SystemState } from '../data/types'
 
 interface Props {
@@ -45,7 +46,7 @@ export default function Fiche({ data, state, update, remove, close, addTool, sho
       <div className="fiche-head">
         <div className="fiche-kicker">
           <span className="fiche-domain">Niveau {SYSTEM_LEVELS.indexOf(lvl) + 1} · {lvl.title}</span>
-          <button className="icon-btn" aria-label="Fermer la fiche" onClick={close}>✕</button>
+          <button className="icon-btn" aria-label="Fermer la fiche" onClick={close}><Icon name="close" /></button>
         </div>
         <input
           className="fiche-title"
@@ -187,7 +188,7 @@ export default function Fiche({ data, state, update, remove, close, addTool, sho
                     aria-label={`Retirer ${el.title}`}
                     onClick={() => update({ elements: data.elements.filter((x) => x.id !== el.id) })}
                   >
-                    ✕
+                    <Icon name="close" size={14} />
                   </button>
                 </span>
               </li>

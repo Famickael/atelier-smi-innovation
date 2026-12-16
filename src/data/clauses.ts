@@ -30,7 +30,7 @@ export const DOMAINS: Domain[] = [
     id: 'planification',
     title: 'Planification',
     clause: '6',
-    color: '#4C79AF',
+    color: '#3B6392',
     question: 'Quels objectifs, quels paris et quelle organisation ?',
     plain:
       'Traduire le cap en objectifs, en portefeuille de paris et en organisation.',
@@ -39,7 +39,7 @@ export const DOMAINS: Domain[] = [
     id: 'support',
     title: 'Support',
     clause: '7',
-    color: '#669E66',
+    color: '#3E733E',
     question: 'Avec quels moyens ?',
     plain:
       'Les moyens nécessaires : personnes, temps, budget, savoirs, outils et méthodes.',
@@ -48,7 +48,7 @@ export const DOMAINS: Domain[] = [
     id: 'operations',
     title: 'Réalisation',
     clause: '8',
-    color: '#C25700',
+    color: '#B04E00',
     question: 'Comment une opportunité devient-elle une solution déployée ?',
     plain:
       "Le chemin qui transforme une opportunité en solution qui crée de la valeur.",
@@ -57,7 +57,7 @@ export const DOMAINS: Domain[] = [
     id: 'evaluation',
     title: 'Évaluation',
     clause: '9',
-    color: '#CC334D',
+    color: '#B02A42',
     question: 'Comment savons-nous que cela fonctionne ?',
     plain: 'Mesurer, auditer et faire le point en direction.',
   },
@@ -241,10 +241,10 @@ export const domainById = (id: string) => DOMAINS.find((d) => d.id === id)!
 /** Les niveaux du système, du cap stratégique au pilotage. */
 export const LEVELS: { id: LevelId; title: string; question: string; domains: DomainId[]; color: string }[] = [
   { id: 'strategique', title: 'Cap stratégique', question: 'Pourquoi innover, pour qui et vers où ?', domains: ['contexte', 'leadership'], color: '#5C4BB9' },
-  { id: 'tactique', title: 'Choix et organisation', question: 'Quels objectifs, quels paris, quelle organisation ?', domains: ['planification'], color: '#4C79AF' },
-  { id: 'ressources', title: 'Moyens', question: 'Avec quels moyens ?', domains: ['support'], color: '#4F8A4F' },
-  { id: 'operationnel', title: 'De l’idée au déploiement', question: 'Comment une opportunité devient-elle de la valeur ?', domains: ['operations'], color: '#C25700' },
-  { id: 'pilotage', title: 'Pilotage et progrès', question: 'Comment savoir que cela fonctionne, et progresser ?', domains: ['evaluation', 'amelioration'], color: '#CC334D' },
+  { id: 'tactique', title: 'Choix et organisation', question: 'Quels objectifs, quels paris, quelle organisation ?', domains: ['planification'], color: '#3B6392' },
+  { id: 'ressources', title: 'Moyens', question: 'Avec quels moyens ?', domains: ['support'], color: '#3E733E' },
+  { id: 'operationnel', title: 'De l’idée au déploiement', question: 'Comment une opportunité devient-elle de la valeur ?', domains: ['operations'], color: '#B04E00' },
+  { id: 'pilotage', title: 'Pilotage et progrès', question: 'Comment savoir que cela fonctionne, et progresser ?', domains: ['evaluation', 'amelioration'], color: '#B02A42' },
 ]
 
 export const levelOfDomain = (d: DomainId) => LEVELS.find((l) => l.domains.includes(d))!
