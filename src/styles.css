@@ -613,3 +613,19 @@ button.art { cursor: pointer; font-size: var(--t-small); }
 .dock .gauge.conf { flex: 1 1 0; }
 .check { display: flex; align-items: center; gap: 8px; font-size: var(--t-small); color: var(--ink); cursor: pointer; }
 .check input { width: 18px; height: 18px; accent-color: var(--marine); margin: 0; }
+
+/* Accès ouvert : portefeuille en lecture pour tous, espaces Système et Management réservés (cadenas). */
+.space-tab.reserve .icon { opacity: .75; flex: none; }
+.btn.small.connexion { display: inline-flex; align-items: center; gap: .35rem; }
+.shell.blurred { filter: blur(8px) saturate(.75); }
+.login-backdrop { background: rgba(17, 17, 86, .28); }
+.modal.login { position: relative; }
+.modal.login h2 { display: flex; align-items: center; gap: .5rem; font-size: 18px; color: var(--marine); padding-right: 2.2rem; }
+.login-fermer { position: absolute; top: 12px; right: 12px; }
+.login-retour { align-self: center; }
+h3.fiche-title.lecture { border: 0; }
+.fenetre h3.fiche-title.lecture:hover { border: 0; }
+.lecture-liste { display: flex; flex-direction: column; gap: .7rem; margin: 0; }
+.lecture-liste dt { font-size: var(--t-small); font-weight: 700; color: var(--muted); }
+.lecture-liste dd { margin: .1rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (prefers-reduced-transparency: reduce) { .shell.blurred { filter: none; } .login-backdrop { background: rgba(17, 17, 86, .6); } }

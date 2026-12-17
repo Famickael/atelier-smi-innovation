@@ -1,4 +1,4 @@
-// Envoi des notifications système (Web Push) aux autres membres d'EI Studio.
+// Envoi des notifications système (Web Push) aux autres membres du Studio.
 // Appelée par un membre connecté ; n'envoie jamais à l'auteur de l'action.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
@@ -30,7 +30,7 @@ Deno.serve(async (req: Request) => {
   let payload: { title?: unknown; body?: unknown; tool?: unknown }
   try { payload = await req.json() } catch { return json({ error: 'body' }, 400, origin) }
   const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '')
-  const title = text(payload.title, 80) || 'EI Studio'
+  const title = text(payload.title, 80) || 'Studio'
   const body = text(payload.body, 200)
   if (!body) return json({ error: 'empty' }, 400, origin)
 

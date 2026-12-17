@@ -4,7 +4,7 @@ import type { Impact } from './types'
  * Effort et contribution de chaque brique aux quatre indicateurs.
  * Le principe (un coût, des gains sur idées, vitesse, valeur et résilience) est inspiré
  * du serious game L'Année de l'Innovation® d'Innovation Way. Les valeurs sont des
- * estimations propres à EI Studio, pas celles des cartes du jeu.
+ * estimations propres à Studio, pas celles des cartes du jeu.
  */
 export const IMPACTS: Record<string, { cost: number; impact: Impact }> = {
   'contexte-enjeux': { cost: 1, impact: { idees: 1, vitesse: 0, valeur: 1, resilience: 1 } },

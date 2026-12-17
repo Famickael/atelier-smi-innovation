@@ -60,7 +60,7 @@ export interface BlockDef {
   why: string
   /** Outils et livrables suggérés pour rendre la brique concrète. */
   tools: ToolDef[]
-  /** Effort de mise en place, de 1 à 3 (estimation EI Studio). */
+  /** Effort de mise en place, de 1 à 3 (estimation Studio). */
   cost: number
   /** Contribution estimée aux quatre indicateurs, de 0 à 3. */
   impact: Impact

@@ -55,3 +55,11 @@
 - Non essayé contre la base réelle depuis la session (hôte non joignable, et la connexion appartient à l'utilisateur) : connexion, temps réel, présence, envoi d'une notification.
 - La version raccordée exige une connexion : ne publier sur `gh-pages` qu'une fois les adresses inscrites dans `members`.
 - Connexion par identifiant (17/12) : aucune adresse de messagerie n'est demandée. L'identifiant est complété par un domaine technique (`ID_DOMAIN` dans `src/config.ts`) pour le service de connexion ; la table `members` contient ces identifiants complétés. « Confirm email » doit être désactivé côté Supabase, aucun courriel ne pouvant être reçu.
+
+## Lot du 17/12 (soir) : Studio ouvert à tous
+- Nom : « Studio » (ex « EI Studio »). Les clés locales `ei-studio:*`, le nom du paquet et les fichiers d'image gardent l'ancien nom pour ne perdre aucune donnée.
+- Accès sans connexion : arrivée sur l'onglet Innovation (portefeuille), en lecture seule (`readOnly` dans `ProjectsView`, fiche `ProjectRead`). Lecture par `loadPublicProjects` (`src/sync.ts`), relue au retour sur l'onglet du navigateur ; pas de temps réel pour un visiteur.
+- Onglets Système et Management : cadenas pour un visiteur ; le clic ouvre la fenêtre de connexion sur fond flouté (`Login`, refermable : croix, Échap, clic hors fenêtre, « Revenir au portefeuille »). Après connexion, l'espace demandé s'ouvre. Adresse directe `#systeme` sans session : portefeuille + fenêtre de connexion.
+- En-tête visiteur : seul l'indicateur Projets en cours et un bouton « Connexion » ; visite guidée réduite à ce qui est ouvert.
+- Base : politique `items_public_projects` (lecture anonyme des lignes `pj:` seulement), en fin de `supabase/schema.sql`. Tant qu'elle n'est pas appliquée, le portefeuille public s'affiche vide.
+- Vérifié : types, 11 tests, parcours navigateur 1440 et 390 px contre une base simulée. Non vérifié : base réelle (hôte bloqué depuis la session).

@@ -78,3 +78,9 @@ create function public.push_keys() returns table (public_key text, private_key t
 $$ select k.public_key, k.private_key from private.push_keys k $$;
 revoke execute on function public.push_keys() from public, anon, authenticated;
 grant execute on function public.push_keys() to service_role;
+
+-- Portefeuille ouvert à tous en lecture (17/12/2026) : sans connexion, seules les fiches innovation
+-- (lignes pj:) sont lisibles. Éléments du système, réponses, processus et en-tête restent réservés
+-- aux membres, comme toute écriture. À appliquer avant de publier la version à accès ouvert.
+create policy items_public_projects on public.items for select to anon using (id like 'pj:%');
+grant select on public.items to anon;

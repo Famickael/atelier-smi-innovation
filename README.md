@@ -1,4 +1,4 @@
-# EI Studio
+# Studio
 
 Outil de travail de l'équipe Études & Innovation pour concevoir et piloter un système de management de l'innovation selon l'ISO 56001:2024. Trois espaces :
 

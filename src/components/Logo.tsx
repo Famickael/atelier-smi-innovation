@@ -1,5 +1,5 @@
 /**
- * Marque EI Studio, parente de celle de Sismo : un symbole jaune suivi du mot en minuscules.
+ * Marque Studio (ex EI Studio), parente de celle de Sismo : un symbole jaune suivi du mot en minuscules.
  * Le symbole est un double losange (ouvrir, resserrer, deux fois) : le premier au trait, la projection ;
  * le second plein, le réel.
  */
@@ -16,7 +16,7 @@ export default function Logo() {
   return (
     <div className="marque">
       <Symbole />
-      <h1><span className="lecteur">EI Studio, Démarche Innovation</span><span aria-hidden="true">ei studio</span></h1>
+      <h1><span className="lecteur">Studio, Démarche Innovation</span><span aria-hidden="true">studio</span></h1>
     </div>
   )
 }
