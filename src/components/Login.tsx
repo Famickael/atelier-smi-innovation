@@ -40,7 +40,8 @@ export default function Login() {
       if (error) setMsg({ kind: 'err', text: authMessage(error.code, 'Identifiant ou mot de passe incorrect.') })
     } else {
       const { data, error } = await supabase.auth.signUp({ email: mail, password })
-      if (error) setMsg({ kind: 'err', text: authMessage(error.code, 'Création impossible. Vérifiez auprès d’un membre que cet identifiant est autorisé.') })
+      // Un identifiant absent de la liste des membres est refusé par la base (erreur 500 sans code).
+      if (error) setMsg({ kind: 'err', text: error.status === 500 || error.code === 'unexpected_failure' ? `L’identifiant « ${id} » n’est pas autorisé. Vérifiez l’orthographe, ou demandez à un membre de l’autoriser.` : authMessage(error.code, 'Création impossible. Vérifiez auprès d’un membre que cet identifiant est autorisé.') })
       else if (!data.session) { setMsg({ kind: 'ok', text: 'Compte créé, mais non activé : la confirmation par courriel doit être désactivée dans les réglages de la base.' }); setMode('in') }
     }
     setBusy(false)
