@@ -1,5 +1,5 @@
 import { createClient, type RealtimeChannel, type Session, type SupabaseClient } from '@supabase/supabase-js'
-import { SUPABASE_KEY, SUPABASE_URL } from './config'
+import { ID_PATTERN, idToMail, mailToId, SUPABASE_KEY, SUPABASE_URL } from './config'
 import { emptySystem, type SystemV3 } from './data/model'
 import { sanitize } from './storage'
 import { notifyOthers } from './push'
@@ -129,7 +129,7 @@ export class Sync {
   }
 
   private listen() {
-    const email = this.session.user.email ?? ''
+    const email = mailToId(this.session.user.email ?? '')
     this.channel = this.sb
       .channel('ei-studio', { config: { private: true, presence: { key: CLIENT } } })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'items' }, (p) => {
@@ -240,10 +240,12 @@ export class Sync {
   }
 }
 
-/** Autorise une adresse à créer son compte (réservé aux personnes déjà autorisées). */
-export async function invite(email: string) {
+/** Autorise un identifiant à créer son compte (réservé aux personnes déjà autorisées). */
+export async function invite(identifiant: string) {
   if (!supabase) return 'Base partagée non raccordée.'
-  const { error } = await supabase.from('members').insert({ email: email.trim().toLowerCase() })
+  const id = identifiant.trim().toLowerCase()
+  if (!ID_PATTERN.test(id)) return 'Identifiant : 3 à 30 caractères, lettres sans accent, chiffres, point ou tiret.'
+  const { error } = await supabase.from('members').insert({ email: idToMail(id) })
   if (!error) return null
-  return error.code === '23505' ? 'Cette adresse est déjà autorisée.' : "L'autorisation n'a pas pu être enregistrée."
+  return error.code === '23505' ? 'Cet identifiant est déjà autorisé.' : "L'autorisation n'a pas pu être enregistrée."
 }

@@ -8,6 +8,7 @@ import ProcessView from './components/ProcessView'
 import ProjectsView from './components/ProjectsView'
 import Tip, { openInfo, TipLayer } from './components/Tip'
 import Logo from './components/Logo'
+import { mailToId } from './config'
 import { disablePush, enablePush, pushEnabled } from './push'
 import { DEF } from './data/glossary'
 import { coverage, emptySystem, indicators, principlesRate, type SystemV3 } from './data/model'
@@ -171,7 +172,7 @@ export default function App() {
             {session && (
               <div className="menu-wrap">
                 <button className="btn small" aria-expanded={account} onClick={() => setAccount((a) => !a)}>Compte</button>
-                {account && <Account email={session.user.email ?? ''} close={() => setAccount(false)} notify={notify} />}
+                {account && <Account email={mailToId(session.user.email ?? '')} close={() => setAccount(false)} notify={notify} />}
               </div>
             )}
           </div>
@@ -212,12 +213,12 @@ function Account({ email, close, notify }: { email: string; close: () => void; n
             e.preventDefault()
             const r = await invite(mail)
             setErr(r)
-            if (!r) { notify(`${mail.trim()} peut désormais créer son compte.`); setMail('') }
+            if (!r) { notify(`« ${mail.trim().toLowerCase()} » peut désormais créer son compte.`); setMail('') }
           }}
         >
           <label className="field">
-            <span>Autoriser une adresse à rejoindre le Studio</span>
-            <input className="input" type="email" required placeholder="prenom.nom@organisme.fr" value={mail} onChange={(e) => setMail(e.target.value)} />
+            <span>Autoriser un identifiant à rejoindre le Studio</span>
+            <input className="input" type="text" required minLength={3} maxLength={30} autoCapitalize="none" spellCheck={false} placeholder="identifiant" value={mail} onChange={(e) => setMail(e.target.value)} />
           </label>
           {err && <p className="form-err" role="alert">{err}</p>}
           <button className="btn small" type="submit">Autoriser</button>

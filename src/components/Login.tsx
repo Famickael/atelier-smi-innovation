@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { supabase } from '../sync'
+import { ID_PATTERN, idToMail } from '../config'
 
-const LAST = 'ei-studio:email'
+const LAST = 'ei-studio:identifiant'
 
 function authMessage(code: string | undefined, fallback: string) {
-  if (code === 'email_not_confirmed') return 'Adresse non confirmée : ouvrez le lien reçu par courriel.'
+  if (code === 'email_not_confirmed' || code === 'email_address_not_authorized') return 'Compte non activé : la confirmation par courriel doit être désactivée dans les réglages de la base.'
   if (code === 'weak_password') return 'Mot de passe trop faible : 8 caractères au minimum.'
   if (code === 'over_request_rate_limit' || code === 'over_email_send_rate_limit') return 'Trop de tentatives. Réessayez dans quelques minutes.'
   if (!navigator.onLine || !code) return code ? fallback : 'Service injoignable. Vérifiez la connexion et réessayez.'
@@ -24,15 +25,17 @@ export default function Login() {
     if (!supabase) return
     setBusy(true)
     setMsg(null)
-    const mail = email.trim().toLowerCase()
-    localStorage.setItem(LAST, mail)
+    const id = email.trim().toLowerCase()
+    if (!ID_PATTERN.test(id)) { setBusy(false); return setMsg({ kind: 'err', text: 'Identifiant : 3 à 30 caractères, lettres sans accent, chiffres, point ou tiret.' }) }
+    const mail = idToMail(id)
+    localStorage.setItem(LAST, id)
     if (mode === 'in') {
       const { error } = await supabase.auth.signInWithPassword({ email: mail, password })
-      if (error) setMsg({ kind: 'err', text: authMessage(error.code, 'Adresse ou mot de passe incorrect.') })
+      if (error) setMsg({ kind: 'err', text: authMessage(error.code, 'Identifiant ou mot de passe incorrect.') })
     } else {
-      const { data, error } = await supabase.auth.signUp({ email: mail, password, options: { emailRedirectTo: window.location.origin + window.location.pathname } })
-      if (error) setMsg({ kind: 'err', text: authMessage(error.code, 'Création impossible. Vérifiez votre invitation auprès d’un membre.') })
-      else if (!data.session) { setMsg({ kind: 'ok', text: 'Demande enregistrée. Confirmez votre adresse via le lien reçu par courriel, puis connectez-vous.' }); setMode('in') }
+      const { data, error } = await supabase.auth.signUp({ email: mail, password })
+      if (error) setMsg({ kind: 'err', text: authMessage(error.code, 'Création impossible. Vérifiez auprès d’un membre que cet identifiant est autorisé.') })
+      else if (!data.session) { setMsg({ kind: 'ok', text: 'Compte créé, mais non activé : la confirmation par courriel doit être désactivée dans les réglages de la base.' }); setMode('in') }
     }
     setBusy(false)
   }
@@ -42,10 +45,10 @@ export default function Login() {
       <form className="modal login" role="dialog" aria-modal="true" aria-labelledby="login-h" onSubmit={submit}>
         <span className="logo" aria-hidden>EI</span>
         <h1 id="login-h">{mode === 'in' ? 'Connexion à EI Studio' : 'Création du compte'}</h1>
-        <p className="hint">{mode === 'in' ? 'Accès réservé aux membres autorisés.' : 'Seules les adresses invitées peuvent créer un compte.'}</p>
+        <p className="hint">{mode === 'in' ? 'Accès réservé aux membres autorisés.' : 'Seuls les identifiants autorisés peuvent créer un compte. Aucune adresse de messagerie n’est demandée.'}</p>
         <label className="field">
-          <span>Adresse professionnelle</span>
-          <input className="input" type="email" name="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <span>Identifiant</span>
+          <input className="input" type="text" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required minLength={3} maxLength={30} value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <label className="field">
           <span>Mot de passe</span>
