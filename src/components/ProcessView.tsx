@@ -31,14 +31,13 @@ export default function ProcessView({ sys, update, openProjects, notify }: Props
 
   return (
     <SideScroll className="space">
-      <header className="space-head">
+      <header className="space-head avec-note">
         <h2 className="lecteur">Processus projet d'innovation</h2>
+        <aside className="note">
+        <strong>Design et créativité.</strong> Le processus type mobilise la conception centrée sur les personnes et les techniques de créativité aux étapes 1 à 3 : explorer et définir le problème, puis imaginer et éprouver les solutions. <MoreLink topic="design" label="Plus d'information" />
+        </aside>
         <button className="btn" data-tip="Renseigne les rubriques encore vides avec un processus type fondé sur les bonnes pratiques : centré sur les bénéficiaires, itératif, à seuils décisionnels. Vos saisies ne sont pas modifiées." onClick={applyTemplate}>Appliquer le processus type</button>
       </header>
-
-      <aside className="note">
-        <strong>Design et créativité.</strong> Le processus type mobilise la conception centrée sur les personnes et les techniques de créativité aux étapes 1 à 3 : explorer et définir le problème, puis imaginer et éprouver les solutions. <MoreLink topic="design" label="Plus d'information" />
-      </aside>
 
       <section className="frame" aria-label="Cadre du processus">
         <h3><Tip text="Règles communes à toutes les initiatives : planification et maîtrise opérationnelles (art. 8.1) et principes généraux du processus (art. 8.3.1).">Cadre du processus</Tip> <em className="ref">art. 8.1 et 8.3.1</em></h3>
@@ -115,7 +114,6 @@ export default function ProcessView({ sys, update, openProjects, notify }: Props
           ))}
         </div>
       </section>
-      <p className="disclaimer">Les définitions sont reformulées à des fins de travail et ne se substituent pas au texte de l'ISO 56001:2024. Les méthodes proposées sont indicatives.</p>
     </SideScroll>
   )
 }

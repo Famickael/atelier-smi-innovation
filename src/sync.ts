@@ -18,7 +18,7 @@ export const canon = (v: unknown): string =>
 /** Le système est stocké ligne à ligne : en-tête, éléments, réponses, étapes du processus, projets. */
 export function toRows(sys: SystemV3): Rows {
   const rows: Rows = new Map()
-  rows.set('meta', canon({ name: sys.name, organisation: sys.organisation }))
+  rows.set('meta', canon({ name: sys.name, organisation: sys.organisation, principles: sys.principles }))
   for (const e of sys.elements) rows.set('el:' + e.id, canon(e))
   for (const [k, v] of Object.entries(sys.answers)) if (v.trim()) rows.set('ans:' + k, canon({ text: v }))
   for (const [k, v] of Object.entries(sys.process)) if (Object.keys(v.f).length || v.methods.length) rows.set('st:' + k, canon(v))
@@ -32,7 +32,7 @@ export function fromRows(rows: Rows): SystemV3 {
   const projects: unknown[] = []
   const answers: Record<string, string> = {}
   const process: Record<string, unknown> = {}
-  let meta: { name?: string; organisation?: string } = {}
+  let meta: { name?: string; organisation?: string; principles?: string[] } = {}
   for (const [id, raw] of rows) {
     let data: any
     try { data = JSON.parse(raw) } catch { continue }

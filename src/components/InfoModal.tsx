@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { INNOVATION_AXES, SRL } from '../data/process'
 import Icon from './Icon'
+import { lancerVisite } from './Visite'
 
 /** Schéma : trois niveaux emboîtés, du système à l'innovation. */
 function Levels({ on }: { on: 0 | 1 | 2 }) {
@@ -65,7 +66,7 @@ const TOPICS: Record<string, { title: string; body: ReactNode }> = {
         <p><strong>Définition.</strong> Ensemble d’éléments corrélés ou en interaction (orientations, rôles, ressources, processus, instances, outils) par lesquels un organisme établit sa politique et ses objectifs d’innovation et se donne les moyens de les atteindre.</p>
         <Levels on={0} />
         <p><strong>Périmètre.</strong> Le système se situe au niveau de l’organisme : il vaut pour <strong>tous les projets</strong> et toutes les initiatives, quels que soient leur objet et leur maturité. Il ne décrit pas un projet en particulier, mais le cadre commun dans lequel tous s’inscrivent.</p>
-        <p><strong>Contenu.</strong> L’ISO 56001 l’organise en sept chapitres : contexte, leadership, planification, support, réalisation, évaluation des performances, amélioration. Chaque chapitre porte des exigences auxquelles l’organisme répond par des éléments du système.</p>
+        <p><strong>Contenu.</strong> L’ISO 56001 l’organise en sept chapitres : contexte, leadership, planification, support, réalisation, évaluation, amélioration. Chaque chapitre porte des exigences auxquelles l’organisme répond par des éléments du système.</p>
         <Chain steps={['Planifier', 'Réaliser', 'Vérifier', 'Améliorer']} label="Cycle d'amélioration continue : planifier, réaliser, vérifier, améliorer." loop="Amélioration continue" />
         <p><strong>Dans cet espace.</strong> Les exigences figurent au centre ; les éléments que vous créez s’y rattachent. La couverture et les indicateurs se mettent à jour à chaque modification.</p>
       </>
@@ -115,7 +116,7 @@ const TOPICS: Record<string, { title: string; body: ReactNode }> = {
           </tbody>
         </table>
         <p><strong>Trois temps.</strong> Ex ante, avant la décision, pour estimer les effets attendus ; in itinere, pendant la mise en œuvre, pour ajuster ; ex post, après le déploiement, pour apprécier les effets réels.</p>
-        <p><strong>Lien avec la norme.</strong> L’évaluation alimente la surveillance et la mesure (article 9.1), la revue de direction (9.3) et la capitalisation des enseignements de chaque initiative (8.2).</p>
+        <p><strong>Lien avec la norme.</strong> L’évaluation alimente la mesure (article 9.1), la revue de direction (9.3) et la capitalisation des enseignements de chaque initiative (8.2).</p>
       </>
     ),
   },
@@ -168,7 +169,7 @@ export default function InfoModal({ topic, close }: { topic: string; close: () =
           <button className="icon-btn" aria-label="Fermer" onClick={close}><Icon name="close" /></button>
         </header>
         <div className="info-body" tabIndex={-1}>{t.body}</div>
-        <p className="hint">Définitions reformulées à des fins de travail ; elles ne se substituent pas aux textes de référence.</p>
+        <p className="hint info-pied"><span>Définitions reformulées à des fins de travail ; elles ne se substituent pas aux textes de référence.</span> <button className="btn small" onClick={lancerVisite}>Revoir la visite guidée</button></p>
       </div>
     </div>
   )

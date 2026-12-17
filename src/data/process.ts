@@ -14,7 +14,7 @@ export const STAGES: Stage[] = [
     def: 'Recueillir et partager des éclairages sur les besoins, les usages et les tendances, puis définir et prioriser les opportunités de création de valeur.',
     gate: 'L’opportunité est-elle suffisamment caractérisée et prioritaire pour engager un travail de conception ?',
     methods: [
-      { title: 'Veille et analyse des tendances', def: 'Surveillance organisée de l’environnement (réglementaire, sectoriel, technologique, sociétal) et synthèse régulière.' },
+      { title: 'Veille et analyse des tendances', def: 'Observation organisée de l’environnement (réglementaire, sectoriel, technologique, sociétal) et synthèse régulière.' },
       { title: 'Études et enquêtes', def: 'Baromètres, panoramas et enquêtes auprès des publics pour objectiver un besoin.' },
       { title: 'Entretiens et observation des usages', def: 'Rencontres et immersion auprès des bénéficiaires pour comprendre les situations réelles.' },
       { title: 'Cartographie des parties intéressées', def: 'Recensement des acteurs concernés, de leurs attentes et de leur influence.' },

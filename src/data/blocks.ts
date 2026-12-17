@@ -130,7 +130,7 @@ const RAW: Omit<BlockDef, 'cost' | 'impact'>[] = [
     summary: 'Qui fait quoi dans le système : qui décide, qui anime, qui contribue.',
     why: "Quand personne n'est responsable, rien n'avance.",
     tools: [
-      t('responsable-smi', 'Responsable du système', 'La personne qui veille à la conformité du système et rend compte de ses performances à la direction.'),
+      t('responsable-smi', 'Responsable du système', 'La personne qui veille à la conformité du système et rend compte de ses résultats à la direction.'),
       t('raci', 'Matrice des responsabilités (RACI)', 'Qui est responsable, qui décide, qui est consulté, qui est informé.'),
       t('droits-decision', 'Droits de décision', 'Qui décide quoi, à quel niveau : lancer, poursuivre, arrêter, financer.'),
       t('fiches-role', 'Fiches de rôle', 'Description courte des rôles clés du système.'),
@@ -284,7 +284,7 @@ const RAW: Omit<BlockDef, 'cost' | 'impact'>[] = [
     why: 'Sécurise la valeur créée et clarifie les règles avec les partenaires.',
     tools: [
       t('strategie-pi', 'Orientations de propriété intellectuelle', 'Ce que l’on protège, comment, et pourquoi.'),
-      t('veille-pi', 'Surveillance des droits existants', 'Vérifier que l’on ne porte pas atteinte aux droits de tiers.'),
+      t('veille-pi', 'Veille sur les droits existants', 'Vérifier que l’on ne porte pas atteinte aux droits de tiers.'),
       t('inventaire-pi', 'Inventaire de la propriété intellectuelle', 'Liste des actifs, de leurs titulaires et date du dernier examen.'),
       t('regles-confidentialite', 'Règles de confidentialité', 'Accords types et réflexes à adopter.'),
     ],

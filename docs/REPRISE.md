@@ -39,3 +39,12 @@
 - Favicon, icônes d'application, manifeste et image de partage dans `public/` (générés par script à partir du symbole ; l'adresse de l'image de partage dans `index.html` est à mettre à jour si le dépôt est renommé).
 - Police de titre Montserrat embarquée (`src/assets`, licence OFL).
 - Nouvel élément : après la saisie libre, questions facultatives (statut, responsabilité, ressources, documentation, mesure, revue ; chapitre concerné si aucun rattachement n'est reconnu). Le rattachement proposé reste un lexique, sans IA.
+
+## Lot du 17/12 (nuit)
+- Onglet Système : bloc « Principes » (8 principes reformulés, à cocher ; `principles` dans le modèle, transmis dans la ligne `meta`), panneau gauche « Éléments du système » retiré, bloc « Éléments à rattacher » en tête quand un élément n'a aucune exigence, pastilles d'éléments déplaçables par glisser-déposer.
+- Barres flottantes fixes sur fond marine (`Dock`) : indicateurs réel et projection plus « Nouvel élément » (Système), indicateurs du portefeuille avec pictos plus « Nouvelle innovation » (Innovation).
+- En-tête : indicateur Principes, nombre de projets en cours (décalé), onglets à égale distance du titre et des indicateurs, « X utilisateurs » à côté de l'enregistrement. Titre de l'onglet du navigateur : « EI Studio · Démarche Innovation ».
+- Visite guidée (`Visite.tsx`, modèle Sismo) : proposition à la première ouverture, 10 étapes sur l'outil et sur la thématique, relance depuis la fenêtre du « ? ». Clé locale `ei-studio:visite`.
+- Vocabulaire : « performances » et « surveillance » retirés. Mention de bas de page de l'onglet Management retirée. Note et bouton « Appliquer le processus type » sur une ligne.
+- Essais : ne pas poser la clé de visite par `addInitScript` (avec une page `file://`, le stockage local est alors perdu au rechargement, de façon intermittente) ; fermer la proposition par un clic.
+- Supabase : l'organisation « EI Team » n'est pas visible par le connecteur ; rien n'a été créé.

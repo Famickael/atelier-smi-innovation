@@ -16,7 +16,7 @@ export default function Logo() {
   return (
     <div className="marque">
       <Symbole />
-      <h1><span className="lecteur">EI Studio, Études et Innovation</span><span aria-hidden="true">ei studio</span></h1>
+      <h1><span className="lecteur">EI Studio, Démarche Innovation</span><span aria-hidden="true">ei studio</span></h1>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { BLOCKS } from './blocks'
-import { CLAUSES } from './clauses'
+import { CLAUSES, PRINCIPLES } from './clauses'
 import { INDICATORS } from './impacts'
 import type { Impact } from './types'
 import type { Project, StageDef } from './process'
@@ -45,13 +45,15 @@ export interface SystemV3 {
   process: Record<string, StageDef>
   /** Portefeuille de projets d'innovation. */
   projects: Project[]
+  /** Principes que l'organisme confirme respecter (identifiants). */
+  principles: string[]
 }
 
 export const FIELDS: { key: 'owner' | 'doc' | 'resources' | 'measure' | 'review'; label: string; hint: string; ref: string }[] = [
   { key: 'owner', label: 'Rôles, responsabilités et autorités', hint: 'Fonction responsable, délégations, instance de décision.', ref: '5.5' },
   { key: 'doc', label: 'Informations documentées', hint: 'Emplacement de la procédure et des enregistrements.', ref: '7.5' },
   { key: 'resources', label: 'Ressources', hint: 'Personnes, temps, budget, outils.', ref: '7.1' },
-  { key: 'measure', label: 'Surveillance et mesure', hint: 'Indicateur, critère ou constat attendu.', ref: '9.1' },
+  { key: 'measure', label: 'Mesure', hint: 'Indicateur, critère ou constat attendu.', ref: '9.1' },
   { key: 'review', label: 'Revue de l’élément', hint: 'Fréquence de revue, remontée en revue de direction.', ref: '9.3' },
 ]
 
@@ -65,6 +67,7 @@ export const emptySystem = (): SystemV3 => ({
   answers: {},
   process: {},
   projects: [],
+  principles: [],
 })
 
 export function newElement(title: string, description: string, clauses: string[]): SysElement {
@@ -169,4 +172,10 @@ export function indicators(sys: SystemV3) {
     }
   }
   return INDICATORS.map((i) => ({ id: i.id, title: i.title, plain: i.plain, projection: Math.round((proj[i.id] / REF[i.id]) * 100), real: Math.round((real[i.id] / REF[i.id]) * 100) }))
+}
+
+/** Part des principes confirmés. Déclaratif : un principe coché compte, sans pondération. */
+export function principlesRate(sys: SystemV3) {
+  const done = PRINCIPLES.filter((p) => sys.principles.includes(p.id)).length
+  return { done, total: PRINCIPLES.length, pct: Math.round((done / PRINCIPLES.length) * 100) }
 }

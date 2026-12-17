@@ -55,7 +55,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     id: 'evaluation',
-    title: 'Évaluation des performances',
+    title: 'Évaluation',
     clause: '9',
     color: '#B02A42',
     question: 'Comment savons-nous que cela fonctionne ?',
@@ -109,7 +109,7 @@ export const CLAUSES: Clause[] = [
     points: ['Culture actuelle analysée', 'Exemplarité des leaders', 'Coexistence de la créativité et de l’efficacité opérationnelle', 'Ouverture au changement, à la prise de risque et à la collaboration', 'Exploration, expérimentation et remise en question des postulats', 'Diversité des points de vue', "Retour d'expérience et apprentissage continu"] },
   { id: '5.5', domain: 'leadership', title: "Rôles, responsabilités et autorités au sein de l'organisme",
     expect: 'Attribuer, communiquer et faire comprendre qui est responsable de quoi dans le système.',
-    points: ['Responsable de la conformité du système', 'Responsable du compte rendu des performances à la direction', 'Responsables des portefeuilles, structures, collaboration, initiatives et processus', 'Prise de décision clarifiée à tous les niveaux'] },
+    points: ['Responsable de la conformité du système', 'Responsable du compte rendu des résultats à la direction', 'Responsables des portefeuilles, structures, collaboration, initiatives et processus', 'Prise de décision clarifiée à tous les niveaux'] },
   // 6 Planification
   { id: '6.1', domain: 'planification', title: 'Actions pour traiter les risques et les opportunités',
     expect: "Déterminer les risques et opportunités du système, le niveau de risque accepté, et planifier les actions.",
@@ -150,7 +150,7 @@ export const CLAUSES: Clause[] = [
     points: ['Connaissances identifiées, recueillies, partagées et utilisées', 'Enseignements des succès et des échecs exploités', 'Acquisition de connaissances dans de nouveaux domaines', 'Niveau de confidentialité défini'] },
   { id: '7.1.7', domain: 'support', title: 'Propriété intellectuelle',
     expect: 'Établir une approche de gestion de la propriété intellectuelle : surveiller, protéger, attribuer, inventorier.',
-    points: ['Surveillance de la propriété intellectuelle existante pour éviter les violations', 'Actifs à protéger identifiés', 'Appartenance des droits clarifiée', 'Inventaire tenu et réexaminé'] },
+    points: ['Veille sur la propriété intellectuelle existante pour éviter les violations', 'Actifs à protéger identifiés', 'Appartenance des droits clarifiée', 'Inventaire tenu et réexaminé'] },
   { id: '7.1.8', domain: 'support', title: 'Outils et méthodes',
     expect: "Fournir et maintenir des outils et méthodes adaptés aux différents types d'innovation, avec la formation associée.",
     points: ["Outils et méthodes adaptés aux types d'innovation", 'Sensibilisation et formation à leur usage'] },
@@ -191,10 +191,10 @@ export const CLAUSES: Clause[] = [
   { id: '8.3.6', domain: 'operations', title: 'Déployer des solutions',
     expect: "Fournir la solution, la soutenir, évaluer son adoption et la valeur créée, et en tirer de nouvelles connaissances.",
     points: ['Plans de production, de distribution et de passage à l’échelle', 'Promotion et support de la solution', "Évaluation de l'adoption et de l'impact", 'Conséquences pour la propriété intellectuelle examinées', 'Nouvelles connaissances et opportunités captées', 'Priorités revues dans le portefeuille'] },
-  // 9 Évaluation des performances
-  { id: '9.1', domain: 'evaluation', title: 'Surveillance, mesure, analyse et évaluation', documented: true,
-    expect: "Décider quoi mesurer, avec quels indicateurs de performance, quand et comment, puis analyser et évaluer l'efficacité du système.",
-    points: ['Objets de mesure et indicateurs de performance déterminés', 'Méthodes et calendrier de mesure et d’analyse', 'Performances et efficacité du système évaluées', 'Preuves des résultats conservées'] },
+  // 9 Évaluation
+  { id: '9.1', domain: 'evaluation', title: 'Mesure, analyse et évaluation', documented: true,
+    expect: "Décider quoi mesurer, avec quels indicateurs, quand et comment, puis analyser et évaluer l'efficacité du système.",
+    points: ['Objets de mesure et indicateurs déterminés', 'Méthodes et calendrier de mesure et d’analyse', 'Résultats et efficacité du système évalués', 'Preuves des résultats conservées'] },
   { id: '9.2', domain: 'evaluation', title: 'Audit interne', documented: true,
     expect: 'Conduire des audits internes planifiés, objectifs et impartiaux, et en rendre compte.',
     points: ['Audits vérifiant la conformité aux exigences de la norme et à celles de l’organisme, ainsi que l’application effective du système', "Programme d'audit : fréquence, méthodes, responsabilités, planification et suivi, selon l’importance des processus et les audits précédents", 'Objectifs, critères et champ de chaque audit', 'Auditeurs objectifs et impartiaux', 'Résultats communiqués aux managers concernés', 'Preuves du programme et des résultats'] },
@@ -210,16 +210,6 @@ export const CLAUSES: Clause[] = [
     points: ['Réaction, correction et traitement des conséquences', 'Analyse des causes et recherche d’écarts similaires', 'Actions correctives et vérification de leur efficacité', 'Preuves conservées'] },
 ]
 
-export const PRINCIPLES: { title: string; plain: string }[] = [
-  { title: 'Création de valeur', plain: "On innove pour créer de la valeur, pas pour la nouveauté en soi." },
-  { title: 'Dirigeants tournés vers l’avenir', plain: 'Des dirigeants curieux, qui défient le statu quo et embarquent les équipes.' },
-  { title: 'Orientation stratégique', plain: "Un cap partagé qui dit où porter l'effort d'innovation." },
-  { title: 'Culture', plain: 'Un climat qui permet à la fois la créativité et l’exécution.' },
-  { title: 'Exploiter les insights', plain: 'Des décisions nourries par des éclairages variés, internes et externes.' },
-  { title: 'Gérer l’incertitude', plain: 'Expérimenter et apprendre plutôt que tout prévoir.' },
-  { title: 'Adaptabilité', plain: "Des structures et des processus capables d'évoluer." },
-  { title: 'Approche systémique', plain: "Des éléments reliés qui se renforcent, plutôt qu'une somme d'actions isolées." },
-]
 
 export const FAMILY: { ref: string; title: string; use: string }[] = [
   { ref: 'ISO 56000:2025', title: 'Principes essentiels et vocabulaire', use: 'Le langage commun et les 8 principes.' },
@@ -251,3 +241,18 @@ export const levelOfDomain = (d: DomainId) => LEVELS.find((l) => l.domains.inclu
 
 /** Les cinq processus génériques, dans l'ordre, de l'intention à la valeur. */
 export const PROCESS_CHAIN = ['opportunites', 'concepts', 'validation', 'developpement', 'deploiement']
+
+/**
+ * Principes du management de l'innovation (famille ISO 56000), reformulés.
+ * Ils ne sont pas des exigences : l'organisme confirme simplement qu'il les respecte.
+ */
+export const PRINCIPLES: { id: string; title: string; desc: string }[] = [
+  { id: 'valeur', title: 'Création de valeur', desc: 'L’innovation a pour finalité de créer de la valeur, financière ou non, pour les parties intéressées.' },
+  { id: 'dirigeants', title: 'Dirigeants tournés vers l’avenir', desc: 'À tous les niveaux, les dirigeants portent une vision, encouragent la curiosité et engagent les équipes.' },
+  { id: 'orientation', title: 'Orientation stratégique', desc: 'Les activités d’innovation suivent une direction partagée, cohérente avec la stratégie de l’organisme.' },
+  { id: 'culture', title: 'Culture', desc: 'Les valeurs et les comportements partagés font coexister la créativité et la rigueur d’exécution.' },
+  { id: 'enseignements', title: 'Exploitation des enseignements', desc: 'Des sources variées, internes et externes, servent à comprendre les besoins, exprimés ou non.' },
+  { id: 'incertitude', title: 'Maîtrise de l’incertitude', desc: 'Incertitudes et risques sont évalués, puis réduits par l’expérimentation et l’apprentissage progressif.' },
+  { id: 'adaptabilite', title: 'Adaptabilité', desc: 'Structures, processus et compétences s’ajustent aux évolutions du contexte.' },
+  { id: 'systemique', title: 'Approche systémique', desc: 'Les éléments du système sont interdépendants : ils sont pilotés, évalués et améliorés comme un ensemble.' },
+]

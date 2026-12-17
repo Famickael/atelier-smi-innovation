@@ -1,5 +1,5 @@
 import { blockById } from './data/blocks'
-import { CLAUSES } from './data/clauses'
+import { CLAUSES, PRINCIPLES } from './data/clauses'
 import { CATEGORIES, PJ_STATUSES, STAGES, type PjStatus, type Project, type StageDef } from './data/process'
 import { EL_STATUSES, emptySystem, uid, type ElStatus, type SysElement, type SystemV3 } from './data/model'
 
@@ -59,7 +59,7 @@ export function sanitize(input: unknown): SystemV3 | null {
   const answers: Record<string, string> = {}
   if (s.answers && typeof s.answers === 'object')
     for (const [k, v] of Object.entries(s.answers as Record<string, unknown>)) if (CLAUSE_IDS.has(k) && typeof v === 'string' && v) answers[k] = v
-  return { version: 3, name: str(s.name, base.name), organisation: str(s.organisation), elements, answers, process: cleanProcess(s.process), projects: cleanProjects(s.projects) }
+  return { version: 3, name: str(s.name, base.name), organisation: str(s.organisation), elements, answers, process: cleanProcess(s.process), projects: cleanProjects(s.projects), principles: Array.isArray(s.principles) ? PRINCIPLES.filter((p) => (s.principles as unknown[]).includes(p.id)).map((p) => p.id) : [] }
 }
 
 const strMap = (v: unknown) => {

@@ -9,7 +9,8 @@ import ProjectsView from './components/ProjectsView'
 import Tip, { openInfo, TipLayer } from './components/Tip'
 import Logo from './components/Logo'
 import { DEF } from './data/glossary'
-import { coverage, emptySystem, indicators, type SystemV3 } from './data/model'
+import { coverage, emptySystem, indicators, principlesRate, type SystemV3 } from './data/model'
+import Visite, { noterVisite, OffreVisite, visiteVue } from './components/Visite'
 import { loadLocal, saveLocal } from './storage'
 import { applyRow, invite, remoteEnabled, supabase, Sync, type SaveState } from './sync'
 
@@ -39,6 +40,14 @@ export default function App() {
   }, [])
   const [space, setSpace] = useState<SpaceId>(() => (SPACES.some((x) => x.id === location.hash.slice(1)) ? (location.hash.slice(1) as SpaceId) : 'systeme'))
   const sync = useRef<Sync | null>(null)
+  const [tour, setTour] = useState(false)
+  const [offre, setOffre] = useState(() => !visiteVue())
+  useEffect(() => {
+    const on = () => { setInfo(null); setOffre(false); setTour(true) }
+    window.addEventListener('ei-visite', on)
+    return () => window.removeEventListener('ei-visite', on)
+  }, [])
+  const finTour = useCallback(() => { noterVisite(); setTour(false) }, [])
   const first = useRef(true)
 
   const notify = useCallback((text: string) => setToast(text), [])
@@ -116,6 +125,8 @@ export default function App() {
   }
 
   const gaugeTip = (i: (typeof inds)[number]) => `${i.plain}\n\nRéel ${i.real} %, projection ${i.projection} %.\n${DEF.reel}\n${DEF.projection}\n${DEF.indicateur}`
+  const pr = principlesRate(sys)
+  const enCours = sys.projects.filter((p) => p.status === 'actif').length
 
   return (
     <div className="app">
@@ -135,21 +146,25 @@ export default function App() {
             <li className="leg conf" tabIndex={0} data-tip-title="Couverture ISO 56001" data-tip={`${DEF.couverture}\n\nRéel ${cov.pctDeployed} %, projection ${cov.pctCovered} %.\n${DEF.reel}\n${DEF.projection}`}>
               <Icon name="couverture" size={16} /><span className="leg-val">{cov.pctDeployed} %</span><span className="lecteur">Couverture ISO 56001</span>
             </li>
+            <li className="leg ind-principes" tabIndex={0} data-tip-title="Principes" data-tip={`${DEF.principes}\n\n${pr.done} principes confirmés sur ${pr.total}.`}>
+              <Icon name="principes" size={16} /><span className="leg-val">{pr.pct} %</span><span className="lecteur">Principes confirmés</span>
+            </li>
             {inds.map((i) => (
               <li key={i.id} className={`leg ind-${i.id}`} tabIndex={0} data-tip-title={i.title} data-tip={gaugeTip(i)}>
                 <Icon name={i.id} size={16} /><span className="leg-val">{i.real} %</span><span className="lecteur">{i.title}</span>
               </li>
             ))}
+            <li className="leg pj" tabIndex={0} data-tip-title="Projets en cours" data-tip="Nombre de fiches de l'espace Innovation au statut En cours.">
+              <Icon name="projets" size={16} /><span className="leg-val">{enCours}</span><span className="lecteur">Projets en cours</span>
+            </li>
           </ul>
           <div className="session">
-            {others.length > 0 && (
-              <Tip className="presence" text={`Également connecté en ce moment : ${others.join(', ')}. Les modifications apparaissent en temps réel.`}>
-                <i className="live-dot" /> {others.length + 1} en ligne
-              </Tip>
-            )}
+            <Tip className="presence" text={others.length > 0 ? `Également connecté en ce moment : ${others.join(', ')}. Les modifications apparaissent en temps réel.` : 'Nombre de personnes connectées au Studio en ce moment. Vous êtes seul pour l’instant.'}>
+              <i className="live-dot" /> {others.length + 1} <span className="pres-mot">{others.length ? 'utilisateurs' : 'utilisateur'}</span>
+            </Tip>
             <Tip className={`save save-${save.state}`} text={saveTip[save.state]}>
               <span role="status" aria-live="polite">
-                {save.state === 'saved' || save.state === 'local' ? <Icon name="check" size={14} /> : <i className="save-dot" />} {(save.state === 'saved' || save.state === 'local') && save.at ? <><span className="save-long">Enregistré à </span>{hhmm(save.at)}</> : saveLabel[save.state]}
+                {save.state === 'saved' || save.state === 'local' ? <Icon name="check" size={14} /> : <i className="save-dot" />} <span className="save-txt">{(save.state === 'saved' || save.state === 'local') && save.at ? <><span className="save-long">Enregistré à </span>{hhmm(save.at)}</> : saveLabel[save.state]}</span>
               </span>
             </Tip>
             {session && (
@@ -166,29 +181,10 @@ export default function App() {
           {space === 'processus' && <ProcessView sys={sys} update={update} openProjects={() => setSpace('projets')} notify={notify} />}
           {space === 'projets' && <ProjectsView sys={sys} update={update} notify={notify} />}
         </main>
-        {space === 'systeme' && (
-          <div className="gauges dock" role="group" aria-label="Indicateurs, réel et projection">
-            <Tip className="gauge conf" text={`${DEF.couverture}\n\nPremier chiffre : réel. Second chiffre : projection.\n${DEF.reel}\n${DEF.projection}`}>
-              <span className="g-label"><Icon name="couverture" size={13} /> Couverture ISO 56001</span>
-              <span className="g-val">{cov.pctDeployed} % <small>/ {cov.pctCovered} %</small></span>
-              <span className="g-bar"><b style={{ width: `${cov.pctCovered}%` }} /><i style={{ width: `${cov.pctDeployed}%` }} /></span>
-            </Tip>
-            {inds.map((i) => (
-              <Tip key={i.id} className={`gauge ind-${i.id}`} text={gaugeTip(i)}>
-                <span className="g-label"><Icon name={i.id} size={13} /> {i.title}</span>
-                <span className="g-val">{i.real} % <small>/ {i.projection} %</small></span>
-                <span className="g-bar"><b style={{ width: `${i.projection}%` }} /><i style={{ width: `${i.real}%` }} /></span>
-              </Tip>
-            ))}
-            <Tip focusable={false} className="legend" text={`${DEF.reel}\n${DEF.projection}`}>
-              <span><i className="lg real" /> Réel</span>
-              <span><i className="lg proj" /> Projection</span>
-            </Tip>
-          </div>
-        )}
-
       </div>
       {locked && <Login />}
+      {!locked && offre && !tour && <OffreVisite commencer={() => { setOffre(false); setTour(true) }} fermer={() => { noterVisite(); setOffre(false) }} />}
+      {tour && <Visite aller={setSpace} fermer={finTour} />}
       {toast && <div className="toast" role="status">{toast}</div>}
       {info && <InfoModal topic={info} close={() => setInfo(null)} />}
       <TipLayer />

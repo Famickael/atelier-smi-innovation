@@ -2,6 +2,8 @@ import { useState } from 'react'
 import type { SystemV3 } from '../data/model'
 import { CATEGORIES, INNOVATION_AXES, newProject, PJ_FIELDS, PJ_STATUS_DEF, PJ_STATUS_LABEL, PJ_STATUSES, SRL, SRL_DEF, STAGES, type Project } from '../data/process'
 import Tip from './Tip'
+import Icon from './Icon'
+import Dock from './Dock'
 import Fenetre from './Fenetre'
 import SideScroll from './SideScroll'
 
@@ -28,18 +30,8 @@ export default function ProjectsView({ sys, update, notify }: Props) {
   return (
     <div className={`studio${selected ? ' with-fiche' : ''}`}>
       <SideScroll className="space">
-        <header className="space-head">
-          <h2 className="lecteur">Innovations</h2>
-          <button className="btn primary" onClick={() => add()}><span aria-hidden>+</span> Nouvelle innovation</button>
-        </header>
-
+        <h2 className="lecteur">Innovations</h2>
         <div className="pf-bar">
-          <dl className="pf-stats">
-            <div data-tip="Projets au statut En cours."><dt>En cours</dt><dd>{active.length}</dd></div>
-            <div data-tip="Projets au statut Suspendu ou Interrompu."><dt>Suspendus ou interrompus</dt><dd>{sys.projects.filter((p) => p.status === 'suspendu' || p.status === 'interrompu').length}</dd></div>
-            <div data-tip="Projets menés à terme."><dt>Clôturés</dt><dd>{sys.projects.filter((p) => p.status === 'cloture').length}</dd></div>
-            <div data-tip={`Moyenne des niveaux SRL des projets en cours évalués. ${SRL_DEF}`}><dt>SRL moyen</dt><dd>{rated.length ? (rated.reduce((a, p) => a + p.srl, 0) / rated.length).toFixed(1).replace('.', ',') : 'n. é.'}</dd></div>
-          </dl>
           <div className="pf-filters">
             <label className="field inline"><span>Catégorie</span>
               <select className="select" value={cat} onChange={(e) => setCat(e.target.value)}>
@@ -108,6 +100,13 @@ export default function ProjectsView({ sys, update, notify }: Props) {
         </div>
         {sys.projects.length === 0 && <p className="empty">Aucune fiche. Créez la première pour constituer le portefeuille.</p>}
       </SideScroll>
+
+      <Dock label="Indicateurs du portefeuille" add={<button className="btn primary dock-add" id="add-project" onClick={() => add()}><span aria-hidden>+</span> Nouvelle innovation</button>}>
+        <Tip className="stat" text="Projets au statut En cours."><Icon name="projets" size={18} /><span className="s-val">{active.length}</span><span className="s-nom">En cours</span></Tip>
+        <Tip className="stat" text="Projets au statut Suspendu ou Interrompu."><Icon name="suspendu" size={18} /><span className="s-val">{sys.projects.filter((p) => p.status === 'suspendu' || p.status === 'interrompu').length}</span><span className="s-nom">Suspendus ou interrompus</span></Tip>
+        <Tip className="stat" text="Projets menés à terme."><Icon name="cloture" size={18} /><span className="s-val">{sys.projects.filter((p) => p.status === 'cloture').length}</span><span className="s-nom">Clôturés</span></Tip>
+        <Tip className="stat" text={`Moyenne des niveaux SRL des projets en cours évalués. ${SRL_DEF}`}><Icon name="srl" size={18} /><span className="s-val">{rated.length ? (rated.reduce((a, p) => a + p.srl, 0) / rated.length).toFixed(1).replace('.', ',') : 'n. é.'}</span><span className="s-nom">SRL moyen</span></Tip>
+      </Dock>
 
       {selected && (
         <ProjectSheet

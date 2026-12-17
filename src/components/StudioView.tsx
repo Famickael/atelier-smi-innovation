@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CLAUSES, DOMAINS } from '../data/clauses'
+import { CLAUSES, DOMAINS, PRINCIPLES } from '../data/clauses'
 import {
-  byClause, CLAUSE_STATE_LABEL, clauseState, EL_STATUS_LABEL, EL_STATUSES, examplesFor, FIELDS, newElement, suggestClauses,
+  byClause, CLAUSE_STATE_LABEL, clauseState, coverage, EL_STATUS_LABEL, EL_STATUSES, examplesFor, FIELDS, indicators, newElement, principlesRate, suggestClauses,
   type SysElement, type SystemV3,
 } from '../data/model'
 import { DEF, FIELD_DEF, STATUS_DEF } from '../data/glossary'
@@ -9,6 +9,7 @@ import Icon from './Icon'
 import Tip from './Tip'
 import Fenetre from './Fenetre'
 import SideScroll from './SideScroll'
+import Dock from './Dock'
 
 const MIME = 'application/x-smi-element'
 
@@ -24,9 +25,7 @@ export default function StudioView({ sys, update, notify }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [open, setOpen] = useState<Set<string>>(new Set())
   const [draft, setDraft] = useState<Draft | null>(null)
-  const [query, setQuery] = useState('')
   const [over, setOver] = useState<string | null>(null)
-  const [listOpen, setListOpen] = useState(false)
   const selected = sys.elements.find((e) => e.id === selectedId) ?? null
 
   const patch = (id: string, p: Partial<SysElement>) =>
@@ -53,57 +52,61 @@ export default function StudioView({ sys, update, notify }: Props) {
       return n
     })
 
-  const q = query.trim().toLowerCase()
-  const list = sys.elements.filter((e) => !q || (e.title + ' ' + e.description).toLowerCase().includes(q))
+  const loose = sys.elements.filter((e) => e.clauses.length === 0)
+  const pr = principlesRate(sys)
+  const cov = useMemo(() => coverage(sys), [sys])
+  const inds = useMemo(() => indicators(sys), [sys])
+  const togglePrinciple = (id: string) =>
+    update((x) => ({ ...x, principles: x.principles.includes(id) ? x.principles.filter((p) => p !== id) : [...x.principles, id] }))
+  const drag = (e: SysElement) => ({
+    draggable: true,
+    onDragStart: (ev: React.DragEvent) => {
+      ev.dataTransfer.setData(MIME, e.id)
+      ev.dataTransfer.setData('text/plain', e.title)
+      ev.dataTransfer.effectAllowed = 'copy'
+    },
+    onDragEnd: () => setOver(null),
+  })
+  const gaugeTip = (i: (typeof inds)[number]) => `${i.plain}\n\nRéel ${i.real} %, projection ${i.projection} %.\n${DEF.reel}\n${DEF.projection}\n${DEF.indicateur}`
 
   return (
     <div className={`studio${selected ? ' with-fiche' : ''}`}>
-      <aside className={`catalogue${listOpen ? ' open' : ''}`} aria-label="Éléments du système">
-        <button className="cat-toggle btn" onClick={() => setListOpen((o) => !o)} aria-expanded={listOpen}>
-          {listOpen ? 'Fermer la liste' : `Éléments du système (${sys.elements.length})`}
-        </button>
-        <div className="cat-list">
-          <div className="cat-top">
-            <h2 className="cat-h"><Tip text={DEF.element}>Éléments du système</Tip> <span className="count">{sys.elements.length}</span></h2>
-            <button className="btn primary" id="add-element" onClick={() => setDraft({ text: '', clauses: [], auto: true })}>
-              <span aria-hidden>+</span> Nouvel élément
-            </button>
-          </div>
-          <p className="hint">Créez un élément, puis rattachez-le aux exigences concernées, par glisser-déposer ou depuis sa fiche.</p>
-          {sys.elements.length > 5 && (
-            <input className="input" type="search" placeholder="Chercher un élément" aria-label="Chercher un élément" value={query} onChange={(e) => setQuery(e.target.value)} />
-          )}
-          <ul>
-            {list.map((e) => (
-              <li key={e.id}>
-                <button
-                  className={`el-card st-${e.status}${selectedId === e.id ? ' selected' : ''}`}
-                  draggable
-                  onDragStart={(ev) => {
-                    ev.dataTransfer.setData(MIME, e.id)
-                    ev.dataTransfer.setData('text/plain', e.title)
-                    ev.dataTransfer.effectAllowed = 'copy'
-                  }}
-                  onDragEnd={() => setOver(null)}
-                  onClick={() => setSelectedId(selectedId === e.id ? null : e.id)}
-                  aria-pressed={selectedId === e.id}
-                >
-                  <span className="el-card-title">{e.title.trim() || 'Élément sans nom'}</span>
-                  <span className="el-card-meta">
-                    <span className={`pill st-${e.status}`} data-tip={STATUS_DEF[e.status]}>{EL_STATUS_LABEL[e.status]}</span>
-                    {e.clauses.length ? <span>Art. {e.clauses.join(', ')}</span> : <span className="warn-text">Non rattaché</span>}
-                  </span>
-                </button>
+      <SideScroll className="center" start="P" end="10" startTip="Début du parcours : principes, puis chapitre 4." endTip="Fin du parcours : chapitre 10, amélioration.">
+        <h2 className="lecteur">Système de management de l'innovation</h2>
+        <section className="chapter principes" aria-label="Principes">
+          <header className="chapter-head">
+            <span className="chapter-n">P</span>
+            <div>
+              <h3><Tip text={DEF.principes}>Principes</Tip></h3>
+              <p>Les fondements d'une démarche d'innovation. Cochez ceux que votre organisme respecte.</p>
+            </div>
+            <Tip focusable={false} className={`level-count${pr.done === pr.total ? ' full' : ''}`} text="Nombre de principes que l'organisme confirme respecter. La confirmation est déclarative.">{pr.done} / {pr.total} principes confirmés</Tip>
+          </header>
+          <ul className="clauses pr-list">
+            {PRINCIPLES.map((p) => (
+              <li key={p.id} className="principe">
+                <label>
+                  <input type="checkbox" checked={sys.principles.includes(p.id)} onChange={() => togglePrinciple(p.id)} />
+                  <span className="pr-box" aria-hidden="true"><Icon name="check" size={14} /></span>
+                  <span className="pr-txt"><b>{p.title}</b><small>{p.desc}</small></span>
+                </label>
               </li>
             ))}
           </ul>
-          {sys.elements.length === 0 && <p className="empty">Aucun élément. Commencez par recenser l'existant.</p>}
-          {sys.elements.length > 0 && list.length === 0 && <p className="empty">Aucun élément ne correspond.</p>}
-        </div>
-      </aside>
-
-      <SideScroll className="center" start="4" end="10" startTip="Début du parcours : chapitre 4, contexte de l'organisme." endTip="Fin du parcours : chapitre 10, amélioration.">
-        <h2 className="lecteur">Système de management de l'innovation</h2>
+        </section>
+        {loose.length > 0 && (
+          <section className="a-rattacher" aria-label="Éléments à rattacher">
+            <h3><Tip text="Éléments du système qui ne sont rattachés à aucune exigence. Ils ne comptent ni dans la couverture ni dans les indicateurs tant qu'ils ne sont pas rattachés.">Éléments à rattacher</Tip> <span className="count">{loose.length}</span></h3>
+            <p className="hint">Glissez un élément sur une exigence, ou ouvrez sa fiche pour choisir les exigences concernées.</p>
+            <div className="clause-els">
+              {loose.map((e) => (
+                <button key={e.id} className={`el-chip st-${e.status}${selectedId === e.id ? ' selected' : ''}`} {...drag(e)} onClick={() => setSelectedId(e.id)}>
+                  <i className="st-dot" />{e.title.trim() || 'Élément sans nom'}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
         {DOMAINS.map((d) => {
           const clauses = CLAUSES.filter((c) => c.domain === d.id)
           const done = clauses.filter((c) => clauseState(sys, c.id) !== 'vide').length
@@ -154,7 +157,7 @@ export default function StudioView({ sys, update, notify }: Props) {
                       {(els.length > 0 || isOpen) && (
                         <div className="clause-els">
                           {els.map((e) => (
-                            <button key={e.id} className={`el-chip st-${e.status}${selectedId === e.id ? ' selected' : ''}`} onClick={() => setSelectedId(e.id)}>
+                            <button key={e.id} className={`el-chip st-${e.status}${selectedId === e.id ? ' selected' : ''}`} {...drag(e)} onClick={() => setSelectedId(e.id)}>
                               <i className="st-dot" />{e.title.trim() || 'Élément sans nom'}
                             </button>
                           ))}
@@ -218,6 +221,30 @@ export default function StudioView({ sys, update, notify }: Props) {
         />
       )}
 
+      <Dock label="Indicateurs du système, réel et projection" add={<button className="btn primary dock-add" id="add-element" onClick={() => setDraft({ text: '', clauses: [], auto: true })}><span aria-hidden>+</span> Nouvel élément</button>}>
+        <Tip className="gauge conf" text={`${DEF.couverture}\n\nPremier chiffre : réel. Second chiffre : projection.\n${DEF.reel}\n${DEF.projection}`}>
+          <span className="g-label"><Icon name="couverture" size={13} /> <span className="g-nom">Couverture</span></span>
+          <span className="g-val">{cov.pctDeployed} % <small>/ {cov.pctCovered} %</small></span>
+          <span className="g-bar"><b style={{ width: `${cov.pctCovered}%` }} /><i style={{ width: `${cov.pctDeployed}%` }} /></span>
+        </Tip>
+        <Tip className="gauge ind-principes" text={`${DEF.principes}\n\n${pr.done} principes confirmés sur ${pr.total}.`}>
+          <span className="g-label"><Icon name="principes" size={13} /> <span className="g-nom">Principes</span></span>
+          <span className="g-val">{pr.pct} %</span>
+          <span className="g-bar"><i style={{ width: `${pr.pct}%` }} /></span>
+        </Tip>
+        {inds.map((i) => (
+          <Tip key={i.id} className={`gauge ind-${i.id}`} text={gaugeTip(i)}>
+            <span className="g-label"><Icon name={i.id} size={13} /> <span className="g-nom">{i.title}</span></span>
+            <span className="g-val">{i.real} % <small>/ {i.projection} %</small></span>
+            <span className="g-bar"><b style={{ width: `${i.projection}%` }} /><i style={{ width: `${i.real}%` }} /></span>
+          </Tip>
+        ))}
+        <Tip focusable={false} className="legend" text={`${DEF.reel}\n${DEF.projection}`}>
+          <span><i className="lg real" /> Réel</span>
+          <span><i className="lg proj" /> Projection</span>
+        </Tip>
+      </Dock>
+
       {draft && (
         <NewElementBox
           draft={draft}
@@ -225,7 +252,6 @@ export default function StudioView({ sys, update, notify }: Props) {
           create={(t, d, cl, extra) => {
             create(t, d, cl, extra)
             setDraft(null)
-            setListOpen(false)
           }}
         />
       )}

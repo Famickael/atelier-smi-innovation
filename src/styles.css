@@ -489,3 +489,125 @@ button.art { cursor: pointer; font-size: var(--t-small); }
 @media (min-width: 1361px) { .titre-page { display: block; } .o-nb { display: inline; } .save-long { position: static; width: auto; height: auto; clip: auto; } }
 @media (min-width: 901px) { .topbar { flex-wrap: nowrap; height: var(--entete-h); padding-bottom: 0; } .spaces { order: 0; flex: 0 0 auto; } .legende { margin-left: auto; } }
 @media (min-width: 901px) and (max-width: 1200px) { .titre-page { display: none; } }
+
+/* ---------- Lot du 17/12 (nuit) : barres du bas marine, principes, visite guidée, en-tête équilibré ---------- */
+/* Onglets à égale distance du titre et des indicateurs */
+.spaces { margin-inline: auto; }
+.legende { margin-left: 0; }
+.legende .ind-principes { --ic: var(--bleu); }
+.legende .pj { --ic: var(--marine); margin-left: .7rem; padding-left: .8rem; border-left: 1px solid var(--line); border-radius: 0 6px 6px 0; }
+.presence { color: var(--muted); }
+
+/* Barre flottante fixe : indicateurs et bouton d'ajout, sur fond marine */
+.dock { position: fixed; z-index: 15; left: 24px; right: 56px; bottom: 14px; display: flex; align-items: center; gap: 18px; padding: 10px 14px 12px 20px; background: var(--marine); color: #fff; border-radius: var(--radius) var(--radius) var(--radius-fort) var(--radius); box-shadow: 0 12px 32px rgba(17, 17, 86, .35); }
+.dock-inds { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px 22px; }
+.dock .gauge { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; align-items: baseline; flex: 1 1 0; min-width: 0; cursor: help; }
+.dock .gauge.conf { flex: 1.7 1 0; --ic: var(--jaune); }
+.dock .ind-principes { --ic: #ffffff; } .dock .ind-idees { --ic: #ff9a3d; } .dock .ind-vitesse { --ic: #6fd0e0; } .dock .ind-valeur { --ic: #d3a6ea; } .dock .ind-resilience { --ic: #93d483; }
+.dock .g-label { display: flex; align-items: center; gap: 5px; color: #fff; overflow: hidden; }
+.dock .g-label .icon { color: var(--ic); flex: none; }
+.dock .g-nom { overflow: hidden; text-overflow: ellipsis; }
+.dock .g-val { color: #fff; }
+.dock .g-val small { color: var(--lavande); }
+.dock .g-bar { background: rgba(255, 255, 255, .16); }
+.dock .g-bar b { background: rgba(201, 203, 230, .55); }
+.dock .g-bar i { background: var(--ic); }
+.dock .legend { flex: 0 0 auto; color: var(--lavande); }
+.dock .lg.real { background: var(--jaune); } .dock .lg.proj { background: rgba(201, 203, 230, .55); }
+.dock-add { flex: none; border-radius: 999px; padding: 9px 18px; white-space: nowrap; }
+.dock .btn.primary:focus-visible, .dock .gauge:focus-visible, .dock .stat:focus-visible { outline-color: #fff; }
+.dock .stat { display: flex; align-items: center; gap: 8px; padding: 2px 18px 2px 0; cursor: help; white-space: nowrap; }
+.dock .stat + .stat { border-left: 1px solid rgba(255, 255, 255, .22); padding-left: 18px; }
+.dock .stat .icon { color: var(--jaune); flex: none; }
+.dock .s-val { font-family: var(--font-titre); font-weight: 700; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.dock .s-nom { font-size: var(--t-small); color: var(--lavande); }
+.studio .center, .studio .space { padding-bottom: 120px; }
+.fiche.fenetre { max-height: calc(100dvh - var(--entete-h) - 132px); }
+.toast { bottom: 104px; }
+
+/* Principes à cocher */
+.principe label { display: flex; align-items: flex-start; gap: 12px; padding: 10px 14px; cursor: pointer; }
+.principe + .principe { border-top: 1px solid var(--line); }
+.principe label:hover { background: var(--bg-2); }
+.principe input { position: absolute; opacity: 0; width: 22px; height: 22px; margin: 0; }
+.pr-box { flex: none; width: 22px; height: 22px; margin-top: 1px; display: grid; place-items: center; border: 2px solid var(--line-strong); border-radius: 6px; background: var(--panel); color: transparent; }
+.principe input:checked + .pr-box { background: var(--marine); border-color: var(--marine); color: #fff; }
+.principe input:focus-visible + .pr-box { outline: 3px solid var(--rose); outline-offset: 2px; }
+.pr-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.pr-txt b { font-family: var(--font-titre); color: var(--marine); }
+.pr-txt small { color: var(--muted); font-size: var(--t-small); }
+.pr-list { display: grid; grid-template-columns: 1fr 1fr; }
+.pr-list .principe:nth-child(2) { border-top: 0; }
+.pr-list .principe:nth-child(odd) { border-right: 1px solid var(--line); }
+.a-rattacher { background: var(--note-bg); border: 1px solid var(--mid-bg); border-radius: var(--radius) var(--radius) var(--radius-moyen) var(--radius); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.a-rattacher h3 { font-size: 1rem; }
+.a-rattacher .clause-els { padding: 0; }
+.el-chip[draggable="true"] { cursor: grab; }
+
+/* Management : note et bouton sur la même ligne */
+.space-head.avec-note { flex-wrap: nowrap; align-items: center; }
+.space-head.avec-note .note { flex: 1 1 auto; max-width: none; margin: 0; }
+.space-head.avec-note .btn { flex: none; }
+.pf-bar { justify-content: flex-start; }
+
+/* Visite guidée (reprise du composant Visite de Sismo) */
+.visite { position: fixed; inset: 0; z-index: 300; }
+.visite-cadre { position: fixed; border: 4px solid var(--jaune); border-radius: 12px; box-shadow: 0 0 0 200vmax rgba(17, 17, 86, .62); transition: left .28s ease, top .28s ease, width .28s ease, height .28s ease; pointer-events: none; }
+.visite-cadre.plein { left: 50%; top: 50%; width: 0; height: 0; border: 0; }
+.visite-bulle { position: fixed; width: min(360px, calc(100vw - 24px)); background: var(--panel); border-radius: var(--radius) var(--radius) var(--radius-fort) var(--radius); box-shadow: var(--ombre-fenetre); padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 8px; }
+.visite-etape { font-size: var(--t-meta); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+.visite-bulle h2 { font-size: 1.1rem; }
+.visite-bulle p { font-size: var(--t-body); }
+.visite-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.visite-actions .link-btn { margin-right: auto; color: var(--muted); }
+.visite-actions .btn { border-radius: 999px; }
+.visite-offre { position: fixed; z-index: 40; right: 56px; bottom: 104px; width: min(300px, calc(100vw - 24px)); background: var(--marine); color: #fff; border-radius: var(--radius) var(--radius) var(--radius-fort) var(--radius); box-shadow: 0 12px 32px rgba(17, 17, 86, .35); padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 6px; }
+.visite-offre-titre { font-family: var(--font-titre); font-weight: 700; font-size: 1.05rem; color: var(--jaune); padding-right: 28px; }
+.visite-offre .visite-actions { justify-content: flex-start; }
+.visite-fermer { position: absolute; top: 8px; right: 8px; border: 0; background: transparent; color: #fff; padding: 8px; border-radius: 50%; display: inline-flex; }
+.visite-fermer:hover { color: var(--rose); }
+.visite-fermer:focus-visible { outline-color: #fff; }
+.info-pied { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { .visite-cadre { transition: none; } }
+
+@media (max-width: 1280px) { .dock .legend { display: none; } .dock-inds { gap: 8px 14px; } .dock .s-nom { white-space: normal; line-height: 1.15; } .dock .stat { white-space: normal; } }
+@media (max-width: 900px) {
+  .spaces { margin-inline: 0; }
+  .legende .pj { margin-left: 0; padding-left: .3rem; border-left: 0; }
+  .dock { left: 8px; right: 8px; bottom: 8px; padding: 8px 8px 8px 12px; gap: 8px; border-radius: var(--radius) var(--radius) var(--radius-moyen) var(--radius); }
+  .dock-inds { overflow-x: auto; gap: 14px; scrollbar-width: none; }
+  .dock .gauge, .dock .gauge.conf { flex: none; grid-template-columns: auto auto; }
+  .dock .g-nom, .dock .g-bar, .dock .s-nom { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .dock .stat, .dock .stat + .stat { padding: 0 12px 0 0; border-left: 0; }
+  .dock-add { padding: 9px 12px; min-height: 44px; }
+  .studio .center, .studio .space { padding-bottom: 96px; }
+  .pr-list { grid-template-columns: 1fr; }
+  .pr-list .principe:nth-child(2) { border-top: 1px solid var(--line); }
+  .pr-list .principe:nth-child(odd) { border-right: 0; }
+  .space-head.avec-note { flex-wrap: wrap; }
+  .visite-offre { right: 8px; bottom: 76px; }
+  .toast { bottom: 76px; }
+  .fiche.fenetre { max-height: none; }
+}
+@media (max-width: 900px) { .legende { gap: 0; flex-wrap: wrap; } .legende li { padding: .3rem .2rem; gap: .2rem; } .leg-val { font-size: .74rem; } }
+/* En-tête : le titre ne s'affiche que s'il tient en entier ; libellés repliés sur les écrans étroits */
+@media (min-width: 901px) and (max-width: 1640px) { .titre-page { display: none; } }
+@media (min-width: 1641px) { .titre-page { display: block; flex: none; } }
+.session { flex: none; }
+@media (max-width: 1180px) {
+  .save-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .dock .g-nom { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .dock .gauge.conf { flex: 1 1 0; }
+}
+@media (max-width: 900px) { .save-txt { position: static; width: auto; height: auto; clip: auto; } }
+@media (min-width: 901px) and (max-width: 1180px) { .pres-mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .topbar { gap: .6rem; padding-right: 14px; } }
+.dock .tip-term { border-bottom: 0; }
+.dock-inds { gap: 8px 14px; }
+.dock .gauge.conf { flex: 1.45 1 0; }
+.dock .g-val small { font-size: .7rem; }
+@media (max-width: 900px) {
+  .dock .gauge, .dock .gauge.conf { display: flex; align-items: center; gap: 5px; flex: 0 0 auto; }
+  .dock .g-label { overflow: visible; }
+}
+.dock span.tip-term { border-bottom: 0 !important; }
+.dock .gauge.conf { flex: 1 1 0; }
