@@ -17,7 +17,6 @@ function authMessage(code: string | undefined, fallback: string) {
 
 /** Fenêtre de connexion, posée au-dessus du Studio flouté. Le mot de passe n'est jamais conservé par l'outil. */
 export default function Login() {
-  const [mode, setMode] = useState<'in' | 'up'>('in')
   const [email, setEmail] = useState(() => localStorage.getItem(LAST) ?? '')
   const [password, setPassword] = useState('')
   const [keep, setKeep] = useState(() => localStorage.getItem(TEMP) !== '1')
@@ -35,30 +34,35 @@ export default function Login() {
     localStorage.setItem(LAST, id)
     if (keep) localStorage.removeItem(TEMP)
     else { localStorage.setItem(TEMP, '1'); sessionStorage.setItem(ONGLET, '1') }
-    if (mode === 'in') {
-      const { error } = await supabase.auth.signInWithPassword({ email: mail, password })
-      if (error) setMsg({ kind: 'err', text: authMessage(error.code, 'Identifiant ou mot de passe incorrect.') })
-    } else {
-      const { data, error } = await supabase.auth.signUp({ email: mail, password })
-      // Un identifiant absent de la liste des membres est refusé par la base (erreur 500 sans code).
-      if (error) setMsg({ kind: 'err', text: error.status === 500 || error.code === 'unexpected_failure' ? `L’identifiant « ${id} » n’est pas autorisé. Vérifiez l’orthographe, ou demandez à un membre de l’autoriser.` : authMessage(error.code, 'Création impossible. Vérifiez auprès d’un membre que cet identifiant est autorisé.') })
-      else if (!data.session) { setMsg({ kind: 'ok', text: 'Compte créé, mais non activé : la confirmation par courriel doit être désactivée dans les réglages de la base.' }); setMode('in') }
-    }
+    // Un seul geste : connexion ; à la première connexion d'un identifiant autorisé, le compte est créé
+    // avec le mot de passe saisi, puis la connexion est relancée (la base confirme le compte d'office).
+    const first = await supabase.auth.signInWithPassword({ email: mail, password })
+    if (first.error && first.error.code === 'invalid_credentials') {
+      const up = await supabase.auth.signUp({ email: mail, password })
+      if (up.error) {
+        const refused = up.error.status === 500 || up.error.code === 'unexpected_failure'
+        const exists = up.error.code === 'user_already_exists'
+        setMsg({ kind: 'err', text: exists ? 'Mot de passe incorrect.' : refused ? `L’identifiant « ${id} » n’est pas autorisé. Vérifiez l’orthographe, ou demandez à un membre de l’autoriser.` : authMessage(up.error.code, 'Connexion impossible.') })
+      } else if (!up.data.session) {
+        const again = await supabase.auth.signInWithPassword({ email: mail, password })
+        if (again.error) setMsg({ kind: 'err', text: authMessage(again.error.code, 'Mot de passe incorrect.') })
+      }
+    } else if (first.error) setMsg({ kind: 'err', text: authMessage(first.error.code, 'Identifiant ou mot de passe incorrect.') })
     setBusy(false)
   }
 
   return (
     <div className="modal-backdrop login-backdrop">
       <form className="modal login" role="dialog" aria-modal="true" aria-labelledby="login-h" onSubmit={submit}>
-        <h1 id="login-h">{mode === 'in' ? 'Connexion à EI Studio' : 'Création du compte'}</h1>
-        <p className="hint">{mode === 'in' ? 'Accès réservé aux membres autorisés.' : 'Seuls les identifiants autorisés peuvent créer un compte. Aucune adresse de messagerie n’est demandée.'}</p>
+        <h1 id="login-h">Connexion à EI Studio</h1>
+        <p className="hint">Accès réservé aux identifiants autorisés. À la première connexion, le mot de passe saisi devient le vôtre.</p>
         <label className="field">
           <span>Identifiant</span>
           <input className="input" type="text" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required minLength={3} maxLength={30} value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <label className="field">
           <span>Mot de passe</span>
-          <input className="input" type="password" name="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+          <input className="input" type="password" name="password" autoComplete="current-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
         <label className="check">
           <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
@@ -66,10 +70,7 @@ export default function Login() {
         </label>
         <p className="hint">L’identifiant est retenu. Le mot de passe n’est jamais conservé par l’outil : votre navigateur peut proposer de l’enregistrer.</p>
         {msg && <p className={msg.kind === 'err' ? 'form-err' : 'form-ok'} role={msg.kind === 'err' ? 'alert' : 'status'}>{msg.text}</p>}
-        <button type="submit" className="btn primary" disabled={busy}>{busy ? 'Veuillez patienter…' : mode === 'in' ? 'Se connecter' : 'Créer le compte'}</button>
-        <button type="button" className="link-btn" onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setMsg(null) }}>
-          {mode === 'in' ? 'Première connexion : créer le compte et choisir le mot de passe' : 'Compte existant : se connecter'}
-        </button>
+        <button type="submit" className="btn primary" disabled={busy}>{busy ? 'Veuillez patienter…' : 'Se connecter'}</button>
       </form>
     </div>
   )
