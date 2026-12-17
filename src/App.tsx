@@ -8,6 +8,7 @@ import ProcessView from './components/ProcessView'
 import ProjectsView from './components/ProjectsView'
 import Tip, { openInfo, TipLayer } from './components/Tip'
 import Logo from './components/Logo'
+import { disablePush, enablePush, pushEnabled } from './push'
 import { DEF } from './data/glossary'
 import { coverage, emptySystem, indicators, principlesRate, type SystemV3 } from './data/model'
 import Visite, { noterVisite, OffreVisite, visiteVue } from './components/Visite'
@@ -195,6 +196,9 @@ export default function App() {
 function Account({ email, close, notify }: { email: string; close: () => void; notify: (t: string) => void }) {
   const [mail, setMail] = useState('')
   const [err, setErr] = useState<string | null>(null)
+  const [push, setPush] = useState<boolean | null>(null)
+  const [pushErr, setPushErr] = useState<string | null>(null)
+  useEffect(() => { void pushEnabled().then(setPush).catch(() => setPush(false)) }, [])
   return (
     <>
       <div className="menu-backdrop" onClick={close} />
@@ -218,6 +222,17 @@ function Account({ email, close, notify }: { email: string; close: () => void; n
           {err && <p className="form-err" role="alert">{err}</p>}
           <button className="btn small" type="submit">Autoriser</button>
         </form>
+        <div className="menu-sep" />
+        <div className="invite">
+          <p className="hint">Notifications sur cet appareil, même quand EI Studio est fermé : nouvel élément, élément déployé, nouvelle innovation.</p>
+          {pushErr && <p className="form-err" role="alert">{pushErr}</p>}
+          <button className="btn small" disabled={push === null} onClick={async () => {
+            if (!supabase) return
+            setPushErr(null)
+            if (push) { await disablePush(supabase); setPush(false); notify('Notifications désactivées sur cet appareil.') }
+            else { const r = await enablePush(supabase); setPushErr(r); if (!r) { setPush(true); notify('Notifications activées sur cet appareil.') } }
+          }}>{push ? 'Désactiver les notifications' : 'Activer les notifications'}</button>
+        </div>
         <div className="menu-sep" />
         <button className="btn small" onClick={() => { void supabase?.auth.signOut(); close() }}>Se déconnecter</button>
       </div>

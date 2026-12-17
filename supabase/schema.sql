@@ -1,6 +1,7 @@
 -- Base partagée d'EI Studio (Supabase). Aucune adresse n'est inscrite ici :
 -- la première adresse autorisée est ajoutée à la main dans la table members.
--- Réglage requis côté Supabase : Authentication > « Confirm email » activé.
+-- Forfait gratuit : les courriels de confirmation ne partent que vers les membres de l'organisation
+-- Supabase ; « Confirm email » est donc à désactiver, la liste members restant le seul filtre.
 
 create table public.members (
   email text primary key check (email = lower(email)),
@@ -51,3 +52,29 @@ create policy rt_members_write on realtime.messages for insert to authenticated 
 
 -- Retirer un accès (à exécuter à la main) :
 --   delete from public.members where email = '...'; puis supprimer l'utilisateur dans Authentication.
+
+-- Notifications système (Web Push). Chaque membre ne gère que ses abonnements.
+create table public.push_subs (
+  endpoint text primary key check (endpoint ~ '^https://([a-z0-9-]+\.)*(googleapis\.com|mozilla\.com|push\.apple\.com|windows\.com)/'),
+  p256dh text not null,
+  auth text not null,
+  email text not null default lower(auth.jwt() ->> 'email'),
+  created_at timestamptz not null default now()
+);
+alter table public.push_subs enable row level security;
+create policy push_select on public.push_subs for select to authenticated using ((select public.is_member()) and email = lower(auth.jwt() ->> 'email'));
+create policy push_insert on public.push_subs for insert to authenticated with check ((select public.is_member()) and email = lower(auth.jwt() ->> 'email'));
+create policy push_update on public.push_subs for update to authenticated using ((select public.is_member()) and email = lower(auth.jwt() ->> 'email')) with check ((select public.is_member()) and email = lower(auth.jwt() ->> 'email'));
+create policy push_delete on public.push_subs for delete to authenticated using ((select public.is_member()) and email = lower(auth.jwt() ->> 'email'));
+grant select, insert, update, delete on public.push_subs to authenticated;
+
+-- Clés de signature : hors du schéma exposé. La paire est générée hors dépôt et insérée à la main
+-- dans private.push_keys ; seule la clé publique figure dans src/config.ts.
+create schema if not exists private;
+create table private.push_keys (id boolean primary key default true check (id), public_key text not null, private_key text not null);
+revoke all on schema private from public, anon, authenticated;
+revoke all on private.push_keys from public, anon, authenticated;
+create function public.push_keys() returns table (public_key text, private_key text) language sql stable security definer set search_path = '' as
+$$ select k.public_key, k.private_key from private.push_keys k $$;
+revoke execute on function public.push_keys() from public, anon, authenticated;
+grant execute on function public.push_keys() to service_role;

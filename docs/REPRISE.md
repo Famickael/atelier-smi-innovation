@@ -48,3 +48,9 @@
 - Vocabulaire : « performances » et « surveillance » retirés. Mention de bas de page de l'onglet Management retirée. Note et bouton « Appliquer le processus type » sur une ligne.
 - Essais : ne pas poser la clé de visite par `addInitScript` (avec une page `file://`, le stockage local est alors perdu au rechargement, de façon intermittente) ; fermer la proposition par un clic.
 - Supabase : l'organisation « EI Team » n'est pas visible par le connecteur ; rien n'a été créé.
+
+## Base partagée et notifications (17/12 matin)
+- Projet Supabase `ei-studio` (organisation « EI Team », forfait gratuit, eu-west-3), URL et clé publique dans `src/config.ts`. Schéma appliqué (`supabase/schema.sql`).
+- Notifications système, outil fermé compris : `public/sw.js`, `src/push.ts`, bouton dans le menu Compte, fonction `notify` (`supabase/functions/notify`), table `push_subs`. Événements signalés : nouvel élément, élément déployé, nouvelle innovation (détectés dans `Sync.push`). La clé privée de signature n'est que dans la base (`private.push_keys`).
+- Non essayé contre la base réelle depuis la session (hôte non joignable, et la connexion appartient à l'utilisateur) : connexion, temps réel, présence, envoi d'une notification.
+- La version raccordée exige une connexion : ne publier sur `gh-pages` qu'une fois les adresses inscrites dans `members`.

@@ -2,6 +2,7 @@ import { createClient, type RealtimeChannel, type Session, type SupabaseClient }
 import { SUPABASE_KEY, SUPABASE_URL } from './config'
 import { emptySystem, type SystemV3 } from './data/model'
 import { sanitize } from './storage'
+import { notifyOthers } from './push'
 
 export const remoteEnabled = Boolean(SUPABASE_URL && SUPABASE_KEY)
 export const supabase: SupabaseClient | null = remoteEnabled ? createClient(SUPABASE_URL, SUPABASE_KEY) : null
@@ -171,7 +172,20 @@ export class Sync {
     if (this.stopped || !this.ready) return
     const rows = toRows(sys)
     let changed = false
-    for (const [id, raw] of rows) if (this.last.get(id) !== raw) { this.up.add(id); this.del.delete(id); changed = true }
+    for (const [id, raw] of rows) {
+      const before = this.last.get(id)
+      if (before === raw) continue
+      this.up.add(id); this.del.delete(id); changed = true
+      // Événements signalés aux autres membres par notification système.
+      try {
+        if (id.startsWith('el:')) {
+          const d = JSON.parse(raw) as { title?: string; status?: string }
+          const name = (d.title ?? '').trim() || 'sans nom'
+          if (!before) notifyOthers(this.sb, `Nouvel élément du système : ${name}`)
+          else if (d.status === 'deploye' && (JSON.parse(before) as { status?: string }).status !== 'deploye') notifyOthers(this.sb, `Élément déployé : ${name}`)
+        } else if (id.startsWith('pj:') && !before) notifyOthers(this.sb, 'Nouvelle innovation ajoutée au portefeuille')
+      } catch { /* ligne illisible : pas de notification */ }
+    }
     for (const id of this.last.keys()) if (!rows.has(id) && id !== 'meta') { this.del.add(id); this.up.delete(id); changed = true }
     this.last = rows
     if (changed) this.schedule(600)
