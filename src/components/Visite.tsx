@@ -4,7 +4,7 @@ import Icon from './Icon'
 export type EspaceVisite = 'systeme' | 'processus' | 'projets'
 export interface Etape { espace?: EspaceVisite; cible?: string; titre: string; texte: string }
 
-const CLE = 'ei-studio:visite'
+const CLE = 'ei-studio:visite-2'
 export const visiteVue = () => { try { return localStorage.getItem(CLE) === '1' } catch { return true } }
 export const noterVisite = () => { try { localStorage.setItem(CLE, '1') } catch { /* stockage indisponible */ } }
 export const lancerVisite = () => window.dispatchEvent(new Event('ei-visite'))
