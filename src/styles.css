@@ -611,3 +611,5 @@ button.art { cursor: pointer; font-size: var(--t-small); }
 }
 .dock span.tip-term { border-bottom: 0 !important; }
 .dock .gauge.conf { flex: 1 1 0; }
+.check { display: flex; align-items: center; gap: 8px; font-size: var(--t-small); color: var(--ink); cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--marine); margin: 0; }

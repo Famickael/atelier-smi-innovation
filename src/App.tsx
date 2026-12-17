@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import Icon from './components/Icon'
 import InfoModal from './components/InfoModal'
-import Login from './components/Login'
+import Login, { ONGLET, TEMP } from './components/Login'
 import StudioView from './components/StudioView'
 import ProcessView from './components/ProcessView'
 import ProjectsView from './components/ProjectsView'
@@ -62,7 +62,9 @@ export default function App() {
   // Connexion
   useEffect(() => {
     if (!supabase) return
-    void supabase.auth.getSession().then(({ data }) => setSession(data.session)).catch(() => undefined).finally(() => setAuthReady(true))
+    // Case « Rester connecté » décochée : la session ne survit pas à la fermeture de l'onglet.
+    const temp = localStorage.getItem(TEMP) === '1' && sessionStorage.getItem(ONGLET) !== '1'
+    void (temp ? supabase.auth.signOut({ scope: 'local' }) : Promise.resolve()).then(() => supabase!.auth.getSession()).then(({ data }) => setSession(data.session)).catch(() => undefined).finally(() => setAuthReady(true))
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
     return () => data.subscription.unsubscribe()
   }, [])
