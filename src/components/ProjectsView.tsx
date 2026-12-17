@@ -8,10 +8,15 @@ import Fenetre from './Fenetre'
 import SideScroll from './SideScroll'
 
 const MIME = 'application/x-ei-project'
-interface Props { sys: SystemV3; update: (fn: (s: SystemV3) => SystemV3) => void; notify: (t: string) => void }
+interface Props {
+  sys: SystemV3; update: (fn: (s: SystemV3) => SystemV3) => void; notify: (t: string) => void
+  /** Consultation sans connexion : aucune création, modification ni suppression. */
+  readOnly?: boolean
+  loading?: boolean
+}
 
 /** Portefeuille des projets d'innovation, positionnés sur les étapes du processus. */
-export default function ProjectsView({ sys, update, notify }: Props) {
+export default function ProjectsView({ sys, update, notify, readOnly = false, loading = false }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [cat, setCat] = useState('')
   const [status, setStatus] = useState('')
@@ -56,11 +61,12 @@ export default function ProjectsView({ sys, update, notify }: Props) {
                 key={st.id}
                 className={`col${over === st.id ? ' over' : ''}`}
                 aria-label={st.title}
-                onDragOver={(e) => { if (e.dataTransfer.types.includes(MIME)) { e.preventDefault(); if (over !== st.id) setOver(st.id) } }}
+                onDragOver={(e) => { if (!readOnly && e.dataTransfer.types.includes(MIME)) { e.preventDefault(); if (over !== st.id) setOver(st.id) } }}
                 onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(null) }}
                 onDrop={(e) => {
                   e.preventDefault()
                   setOver(null)
+                  if (readOnly) return
                   const id = e.dataTransfer.getData(MIME)
                   const p = sys.projects.find((x) => x.id === id)
                   if (p && p.stage !== st.id) { patch(id, { stage: st.id }); notify(`« ${p.title.trim() || 'Projet sans intitulé'} » positionné à l'étape ${st.short}`) }
@@ -75,7 +81,7 @@ export default function ProjectsView({ sys, update, notify }: Props) {
                     <li key={p.id}>
                       <button
                         className={`pj-card pj-${p.status}${selectedId === p.id ? ' selected' : ''}`}
-                        draggable
+                        draggable={!readOnly}
                         onDragStart={(e) => { e.dataTransfer.setData(MIME, p.id); e.dataTransfer.effectAllowed = 'move' }}
                         onDragEnd={() => setOver(null)}
                         onClick={() => setSelectedId(selectedId === p.id ? null : p.id)}
@@ -93,22 +99,23 @@ export default function ProjectsView({ sys, update, notify }: Props) {
                     </li>
                   ))}
                 </ul>
-                <button className="el-chip add" onClick={() => add(st.id)}>+ Nouvelle fiche à cette étape</button>
+                {!readOnly && <button className="el-chip add" onClick={() => add(st.id)}>+ Nouvelle fiche à cette étape</button>}
               </section>
             )
           })}
         </div>
-        {sys.projects.length === 0 && <p className="empty">Aucune fiche. Créez la première pour constituer le portefeuille.</p>}
+        {sys.projects.length === 0 && <p className="empty" role="status">{loading ? 'Chargement du portefeuille…' : readOnly ? 'Aucune innovation n’est encore inscrite au portefeuille.' : 'Aucune fiche. Créez la première pour constituer le portefeuille.'}</p>}
       </SideScroll>
 
-      <Dock label="Indicateurs du portefeuille" add={<button className="btn primary dock-add" id="add-project" onClick={() => add()}><span aria-hidden>+</span> Nouvelle innovation</button>}>
+      <Dock label="Indicateurs du portefeuille" add={readOnly ? null : <button className="btn primary dock-add" id="add-project" onClick={() => add()}><span aria-hidden>+</span> Nouvelle innovation</button>}>
         <Tip className="stat" text="Projets au statut En cours."><Icon name="projets" size={18} /><span className="s-val">{active.length}</span><span className="s-nom">En cours</span></Tip>
         <Tip className="stat" text="Projets au statut Suspendu ou Interrompu."><Icon name="suspendu" size={18} /><span className="s-val">{sys.projects.filter((p) => p.status === 'suspendu' || p.status === 'interrompu').length}</span><span className="s-nom">Suspendus ou interrompus</span></Tip>
         <Tip className="stat" text="Projets menés à terme."><Icon name="cloture" size={18} /><span className="s-val">{sys.projects.filter((p) => p.status === 'cloture').length}</span><span className="s-nom">Clôturés</span></Tip>
         <Tip className="stat" text={`Moyenne des niveaux SRL des projets en cours évalués. ${SRL_DEF}`}><Icon name="srl" size={18} /><span className="s-val">{rated.length ? (rated.reduce((a, p) => a + p.srl, 0) / rated.length).toFixed(1).replace('.', ',') : 'n. é.'}</span><span className="s-nom">SRL moyen</span></Tip>
       </Dock>
 
-      {selected && (
+      {selected && readOnly && <ProjectRead key={selected.id} p={selected} close={() => setSelectedId(null)} />}
+      {selected && !readOnly && (
         <ProjectSheet
           key={selected.id}
           p={selected}
@@ -118,6 +125,48 @@ export default function ProjectsView({ sys, update, notify }: Props) {
         />
       )}
     </div>
+  )
+}
+
+/** Fiche en lecture : seules les rubriques renseignées sont affichées. */
+function ProjectRead({ p, close }: { p: Project; close: () => void }) {
+  const stage = STAGES.findIndex((st) => st.id === p.stage)
+  const cat = CATEGORIES.find((c) => c.id === p.category)
+  const axes = INNOVATION_AXES.filter((ax) => (p.f[ax.key] ?? '').trim())
+  const champs = PJ_FIELDS.filter((f) => (p.f[f.key] ?? '').trim())
+  return (
+    <Fenetre
+      readOnly
+      label="Fiche innovation"
+      tags={<>
+        <span className={`pill pjs-${p.status}`}>{PJ_STATUS_LABEL[p.status]}</span>
+        {cat && <span className="tag-art">{cat.label}</span>}
+        {p.srl > 0 && <span className="tag-art">SRL {p.srl}</span>}
+      </>}
+      title={p.title}
+      onTitle={() => undefined}
+      titleLabel="Intitulé du projet"
+      placeholder="Projet sans intitulé"
+      meta={`Fiche innovation · étape ${stage + 1}, ${STAGES[stage]?.title ?? ''}`}
+      close={close}
+    >
+      <section className="fiche-section">
+        <h4>Positionnement</h4>
+        <dl className="lecture-liste">
+          <div><dt>Statut</dt><dd>{PJ_STATUS_LABEL[p.status]}. {PJ_STATUS_DEF[p.status]}</dd></div>
+          <div><dt>Étape du processus</dt><dd>{stage + 1}. {STAGES[stage]?.title ?? ''}</dd></div>
+          {cat && <div><dt>Catégorie</dt><dd>{cat.label}</dd></div>}
+          {axes.map((ax) => <div key={ax.key}><dt>{ax.label}</dt><dd>{p.f[ax.key]}</dd></div>)}
+          <div><dt><Tip more="innovation" text={SRL_DEF}>Niveau de maturité sociétale (SRL)</Tip></dt><dd>{p.srl ? `SRL ${p.srl} · ${SRL[p.srl]}` : 'Non évalué'}</dd></div>
+        </dl>
+      </section>
+      <section className="fiche-section">
+        <h4>Description de l'initiative</h4>
+        {champs.length === 0
+          ? <p className="hint">Aucune rubrique n’est encore renseignée.</p>
+          : <dl className="lecture-liste">{champs.map((f) => <div key={f.key}><dt><Tip text={f.tip}>{f.label}</Tip></dt><dd>{p.f[f.key]}</dd></div>)}</dl>}
+      </section>
+    </Fenetre>
   )
 }
 

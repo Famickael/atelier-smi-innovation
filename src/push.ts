@@ -19,7 +19,7 @@ export async function pushEnabled(): Promise<boolean> {
 
 /** Active les notifications sur cet appareil. Renvoie un message d'erreur, ou null si tout s'est bien passé. */
 export async function enablePush(sb: SupabaseClient): Promise<string | null> {
-  if (!pushSupported()) return 'Ce navigateur ne permet pas les notifications. Sur iPhone et iPad, ajoutez d’abord EI Studio à l’écran d’accueil.'
+  if (!pushSupported()) return 'Ce navigateur ne permet pas les notifications. Sur iPhone et iPad, ajoutez d’abord Studio à l’écran d’accueil.'
   const perm = await Notification.requestPermission()
   if (perm !== 'granted') return 'Les notifications sont bloquées pour ce site dans les réglages du navigateur.'
   try {
@@ -45,5 +45,5 @@ export async function disablePush(sb: SupabaseClient): Promise<void> {
 
 /** Prévient les autres membres. Sans effet si personne n'a activé les notifications. */
 export function notifyOthers(sb: SupabaseClient, body: string) {
-  void sb.functions.invoke('notify', { body: { title: 'EI Studio', body } }).catch(() => undefined)
+  void sb.functions.invoke('notify', { body: { title: 'Studio', body } }).catch(() => undefined)
 }

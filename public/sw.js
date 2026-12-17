@@ -1,10 +1,10 @@
-/* EI Studio : réception des notifications système, y compris quand l'outil est fermé. */
+/* Studio : réception des notifications système, y compris quand l'outil est fermé. */
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
 self.addEventListener('push', (e) => {
   let d = {}
   try { d = e.data ? e.data.json() : {} } catch (_) { d = {} }
-  const title = typeof d.title === 'string' && d.title ? d.title : 'EI Studio'
+  const title = typeof d.title === 'string' && d.title ? d.title : 'Studio'
   const body = typeof d.body === 'string' ? d.body : ''
   e.waitUntil(self.registration.showNotification(title, { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'ei-studio' }))
 })

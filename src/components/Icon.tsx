@@ -10,6 +10,7 @@ const PATHS: Record<string, string[]> = {
   suspendu: ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z', 'M10 9v6', 'M14 9v6'],
   cloture: ['M6 21V4', 'M6 4h12l-2.5 4 2.5 4H6'],
   srl: ['M3 20h4v-4h4v-4h4V8h4V4'],
+  cadenas: ['M6 11h12v9H6z', 'M8.5 11V8a3.5 3.5 0 0 1 7 0v3'],
   close: ['M6 6l12 12', 'M18 6L6 18'],
   down: ['M6 9l6 6 6-6'],
   left: ['M15 5l-7 7 7 7'],

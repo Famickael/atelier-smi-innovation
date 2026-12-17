@@ -240,6 +240,18 @@ export class Sync {
   }
 }
 
+/**
+ * Portefeuille en lecture publique : seules les fiches innovation (lignes `pj:`) sont lisibles
+ * sans connexion ; le reste du Studio demeure réservé aux membres (règles de la base).
+ * Renvoie null si la base est injoignable.
+ */
+export async function loadPublicProjects(): Promise<SystemV3 | null> {
+  if (!supabase) return null
+  const { data, error } = await supabase.from('items').select('id,data').like('id', 'pj:%').order('updated_at')
+  if (error || !data) return null
+  return fromRows(new Map(data.map((r) => [r.id as string, canon(r.data)])))
+}
+
 /** Autorise un identifiant à créer son compte (réservé aux personnes déjà autorisées). */
 export async function invite(identifiant: string) {
   if (!supabase) return 'Base partagée non raccordée.'
